@@ -9,8 +9,8 @@
 	<meta name="twitter:card" content="summary_large_image" />
 	<meta property="og:url" content="https://ardoid.eu/spectrumstep/docu/" />
 	<meta property="og:title" content="SpectrumStep Documentation – Multi-Space Gradient & Contrast Generator" />
-	<meta property="og:description" content="Technical documentation and user guide for SpectrumStep: gradient interpolation across HSL, RGB, HSV, Oklab, and Oklch, 2D color planes, overdrive, gamut mapping, and real-time WCAG contrast evaluation." />
-	<meta name="description" content="Technical documentation and user guide for SpectrumStep: gradient interpolation across HSL, RGB, HSV, Oklab, and Oklch, 2D color planes, overdrive, gamut mapping, and real-time WCAG contrast evaluation." />
+	<meta property="og:description" content="User guide for SpectrumStep: choose colors, build color scales, chart palettes and CSS gradients in HSL, RGB, HSV, Oklab and Oklch, and check WCAG contrast in real time." />
+	<meta name="description" content="User guide for SpectrumStep: choose colors, build color scales, chart palettes and CSS gradients in HSL, RGB, HSV, Oklab and Oklch, and check WCAG contrast in real time." />
 	<title>SpectrumStep – Documentation | Multi-Space Gradient & Contrast Generator</title>
 	<link rel="icon" href="../assets/favicon.png" type="image/png" />
 	<link rel="stylesheet" type="text/css" href="../css/water.css" />
@@ -63,6 +63,7 @@
 		</nav>
 		<div class="header-right" id="theme-select">
 				<button id="image-picker-btn" class="status-btn icon-only" type="button" aria-label="Pick colors from an image" data-tooltip="Pick colors from an image: opens the image picker in the app"><img src="../assets/icons/eye-dropper-solid-full.svg" class="icon" alt="" /></button>
+				<button id="image-gradient-btn" class="status-btn icon-only" type="button" aria-label="Apply the gradient to an image" data-tooltip="Apply the gradient to an image: opens the image gradient in the app"><img src="../assets/icons/image-solid-full.svg" class="icon" alt="" /></button>
 			<button id="theme-black" class="status-btn theme-choice icon-only" aria-label="Black back" data-tooltip="Black back"><img src="../assets/icons/moon-solid-full.svg" class="icon" alt="" /></button>
 			<button id="theme-white" class="status-btn theme-choice icon-only" aria-label="White back" data-tooltip="White back"><img src="../assets/icons/sun-solid-full.svg" class="icon" alt="" /></button>
 			<button id="theme-custom" class="status-btn theme-choice icon-only" aria-label="Custom back" data-tooltip="Custom back"><img src="../assets/icons/palette-solid-full.svg" class="icon" alt="" /></button>
@@ -71,248 +72,182 @@
 	<main>
 		<article class="middle docu-article" id="middle">
 			<h1 class="tool-title">SpectrumStep – Multi-Space Gradient &amp; Contrast Generator</h1>
-			<p class="tool-intro"><em>Create precise discrete color gradients and evaluate WCAG 2.1 text contrast in real time across HSL, RGB, HSV, OKLab, and OKLCH color spaces.</em></p>
+			<p class="tool-intro"><em>Choose colors, build palettes and gradients in HSL, RGB, HSV, Oklab and Oklch, and check text contrast while you work.</em></p>
 
-			<section class="guide-content">
-				<h2>How to use SpectrumStep</h2>
-				<p><strong>1. Configure Endpoint Colors:</strong> Switch each endpoint independently between cylindrical <strong>HSL</strong>, additive <strong>RGB</strong>, cylindrical <strong>HSV</strong>, perceptual Cartesian <strong>Oklab</strong>, and perceptual cylindrical <strong>Oklch</strong> color models (<span class="docu-icon-chip"><img class="icon" src="../assets/icons/arrows-rotate-solid-full.svg" alt="Cycle color space" /></span>). Adjust live-rendered channel sliders, enter exact numeric and hexadecimal values, or click any channel button in the first column (<span class="docu-icon-chip">H</span><span class="docu-icon-chip">S</span><span class="docu-icon-chip">L</span> / <span class="docu-icon-chip">R</span><span class="docu-icon-chip">G</span><span class="docu-icon-chip">B</span> / <span class="docu-icon-chip">H</span><span class="docu-icon-chip">S</span><span class="docu-icon-chip">V</span> / <span class="docu-icon-chip">l</span><span class="docu-icon-chip">a</span><span class="docu-icon-chip">b</span> / <span class="docu-icon-chip">l</span><span class="docu-icon-chip">c</span><span class="docu-icon-chip">h</span>) or double-click its range slider to fix that component and pick the other two on a 2D color plane (<span class="docu-icon-chip"><img class="icon" src="../assets/icons/arrows-left-right-solid-full.svg" alt="X-axis channel" /><img class="icon" src="../assets/icons/arrows-up-down-solid-full.svg" alt="Y-axis channel" /></span>). Click the <em>border</em> of a component input to switch its value format, for example from <code>0–255</code> to hex bytes or <code>0–1</code> floats (see <a href="#value-formats">Component Value Formats</a>).</p>
-				<p><strong>2. Transform &amp; Sync Endpoints:</strong> Generate random 24-bit sRGB colors (<span class="docu-icon-chip"><img class="icon" src="../assets/icons/shuffle-solid-full.svg" alt="Random" />Random</span>), compute the sRGB complement (<span class="docu-icon-chip"><img class="icon" src="../assets/icons/circle-half-stroke-solid-full.svg" alt="RGB-Invert" />RGB-Invert</span>), reflect lightness while preserving hue and saturation (<span class="docu-icon-chip"><img class="icon" src="../assets/icons/circle-half-stroke-solid-full.svg" alt="HSL-Invert" />HSL-Invert</span>), or clone colors across endpoints (<span class="docu-icon-chip"><img class="icon" src="../assets/icons/right-long-solid-full.svg" alt="Copy right" /><img class="icon" src="../assets/icons/left-long-solid-full.svg" alt="Copy left" />Copy</span>).</p>
-				<p><strong>3. Set Steps &amp; Overdrive:</strong> Define the number of equidistant interpolation steps (2–16) and optionally extrapolate steps beyond both base colors using <em>Overdrive</em> (0–16). If extreme overdrive produces saturated colors that hit gamut boundaries, duplicate clamped steps are automatically pruned to keep the palette meaningful.</p>
-				<p><strong>4. Interactive Swatch Position Slider:</strong> Fine-tune each swatch's interpolation position using the dedicated slider bar between the palette swatches and continuous CSS preview. Drag a handle across the full 0%–100% range; swatches can overtake one another and the percentage badge updates while dragging. Double-click any handle to reset all positions to the defaults defined by Steps and Overdrive. These handles only adjust swatch interpolation positions; they do not copy colors or CSS. Exact 0% and 100% positions evaluate to Color 1 and Color 2 without conversion drift.</p>
-				<p><strong>5. Interpolation Space, Direction &amp; Hue Path:</strong> Choose the mixing space (<span class="docu-icon-chip"><img class="icon" src="../assets/icons/arrows-rotate-solid-full.svg" alt="Interpolation space" />HSL / RGB / HSV / Oklab / Oklch</span>), spatial direction (<span class="docu-icon-chip"><img class="icon" src="../assets/icons/right-long-solid-full.svg" alt="Right" /><img class="icon" src="../assets/icons/down-long-solid-full.svg" alt="Down" /><img class="icon" src="../assets/icons/left-long-solid-full.svg" alt="Left" /><img class="icon" src="../assets/icons/up-long-solid-full.svg" alt="Up" /></span>), hue arc (<span class="docu-icon-chip"><img class="icon" src="../assets/icons/down-left-and-up-right-to-center-solid-full.svg" alt="Shorter hue" />shorter</span> vs. <span class="docu-icon-chip"><img class="icon" src="../assets/icons/up-right-and-down-left-from-center-solid-full.svg" alt="Longer hue" />longer</span>), and toggle contrast info visibility (<span class="docu-icon-chip"><img class="icon" src="../assets/icons/eye-solid-full.svg" alt="Show contrast" /><img class="icon" src="../assets/icons/eye-slash-solid-full.svg" alt="Hide contrast" /></span>). Evaluate legibility against static foreground text or static background colors.</p>
-				<p><strong>6. Style, Export, Share &amp; Copy:</strong> A dedicated indicator line under the gradient swatches marks Color 1 and Color 2. Open the <span class="docu-icon-chip"><img class="icon" src="../assets/icons/gear-solid-full.svg" alt="Gradient options" /></span> gradient options to restyle the swatches live (see <a href="#swatch-options">Gradient Options</a>). Click a swatch to copy its color in many formats or to export it as HTML, CSS, SVG or PNG; click the continuous gradient (Steps = ∞) to copy its CSS <code>linear-gradient(...)</code> or export it as SVG / PNG (see <a href="#swatch-export">Swatch and Gradient Export</a>). The export button saves the whole gradient section as PNG, SVG, HTML or CSS. Copy the browser URL to share or bookmark your exact palette including all options.</p>
+			<nav class="guide-content" aria-label="Contents">
+				<p><strong>Contents:</strong> <a href="#applications">Applications</a> · <a href="#colors">Color 1 &amp; Color 2</a> · <a href="#gradient">Gradient</a> · <a href="#contrast">Contrast check</a> · <a href="#export">Copy &amp; export</a> · <a href="#image-picker">Image color picker</a> · <a href="#image-gradient">Image gradient</a> · <a href="#page">Page color, save &amp; share</a> · <a href="#color-spaces">Which color space?</a></p>
+			</nav>
 
-				<h3>Color Spaces: RGB, HSL, HSV, OKLab, and OKLCH</h3>
-				<p><strong>HSL</strong> (Hue, Saturation, Lightness) and <strong>HSV / HSB</strong> (Hue, Saturation, Value / Brightness) are cylindrical-coordinate transformations of the additive <strong>sRGB</strong> color model (<a href="https://en.wikipedia.org/wiki/HSL_and_HSV">Wikipedia: HSL and HSV</a>). While intuitive for basic adjustments, neither HSL nor HSV is perceptually uniform—changing hue at a constant HSL lightness produces dramatic jumps in perceived brightness (for example, pure yellow appears much brighter than pure blue).</p>
-				<p><strong>OKLab</strong> and its cylindrical counterpart <strong>OKLCH</strong> (designed by <a href="https://bottosson.github.io/posts/oklab/">Björn Ottosson</a> and standardized in CSS Color Level 4) model human visual perception so equal numerical steps correspond closely to equal perceived color differences:</p>
-				<ul>
-					<li><strong>OKLab (<code>l</code>, <code>a</code>, <code>b</code>):</strong> Represents colors using perceptual Lightness <code>l</code> (0–100%) and two opponent Cartesian axes: <code>a</code> (green −0.4 to red +0.4) and <code>b</code> (blue −0.4 to yellow +0.4). Interpolating linearly in OKLab produces smooth, natural transitions without the muddy gray midpoints common in sRGB or the brightness spikes of HSL.</li>
-					<li><strong>OKLCH (<code>l</code>, <code>c</code>, <code>h</code>):</strong> Expresses OKLab in polar coordinates using perceptual Lightness <code>l</code> (0–100%), Chroma <code>c</code> (0 neutral gray to 0.4 vivid colorfulness), and Hue angle <code>h</code> (0°–360°). OKLCH is ideal when you want predictable lightness and vividness across hues or when building accessible UI color ramps.</li>
+			<section class="guide-content" id="applications">
+				<h2>Applications</h2>
+				<p>Typical tasks you can solve with SpectrumStep. Each <em>Try it</em> link opens the app with a matching starting point.</p>
+
+				<h3 id="app-chooser">Easy color chooser</h3>
+				<p>Use SpectrumStep simply to find one color. Pick the color model you think in, then move the component sliders. The background of every slider is a live preview: it shows exactly the colors you get while sliding that component, with the other two kept as they are. So you see in advance where the color gets lighter, more vivid or changes its hue.</p>
+				<ul class="docu-feature-list">
+					<li><strong>Choose the model that fits the question:</strong> <em>HSL</em> or <em>HSV</em> for “this hue, a bit paler”, <em>RGB</em> to match values from code, <em>Oklch</em> to change lightness or vividness without the hue drifting, <em>Oklab</em> to shift towards green/red or blue/yellow (<span class="docu-icon-chip"><img class="icon" src="../assets/icons/arrows-rotate-solid-full.svg" alt="" />switch model</span>).</li>
+					<li><strong>Pick two components at once:</strong> click a channel button (<span class="docu-icon-chip">H</span><span class="docu-icon-chip">S</span><span class="docu-icon-chip">L</span> …) or double-click a slider. The third component stays fixed and a 2D color plane opens, on which you drag to choose the other two.</li>
+					<li><strong>Type exact values</strong> or a HEX code, and click the swatch to copy the result in the format you need.</li>
+				</ul>
+				<p><a href="../index.html?c1=3b82f6&amp;m1=oklch&amp;c2=f97316&amp;m2=hsl&amp;st=2&amp;od=0">Try it: one color in Oklch, one in HSL</a></p>
+
+				<h3 id="app-scale">Tints &amp; shades for a design system</h3>
+				<p>Build a color scale (like 50 … 900) for buttons, backgrounds and borders: set a very light Color 1 and a very dark Color 2 of the same hue, mix in <em>Oklch</em> and choose 9–11 steps. Steps look evenly spaced because Oklch is perceptual. Export the scale as CSS custom properties (<code>:root { --spectrum-1: … }</code>) or as a list of HEX values. Need hover and pressed variants of a base color? Put the base in Color 1, a slightly darker color in Color 2 and use <em>Overdrive</em> to continue the row beyond it.</p>
+				<p><a href="../index.html?c1=dbeafe&amp;m1=oklch&amp;c2=1e3a8a&amp;m2=oklch&amp;st=11&amp;od=0&amp;gm=oklch&amp;gd=right&amp;gw=short">Try it: blue scale with 11 steps</a></p>
+
+				<h3 id="app-contrast">Accessible text and background pairs</h3>
+				<p>Every swatch shows its WCAG contrast ratio with a badge. Set the text color (black, white or your own) and see at once which shades of your scale are readable as background; or keep a fixed back color and test the scale as text color. Typical question: “What is the lightest blue that still passes AA with white text?”</p>
+				<p><a href="../index.html?c1=dbeafe&amp;m1=oklch&amp;c2=1e3a8a&amp;m2=oklch&amp;st=11&amp;od=0&amp;gm=oklch&amp;cv=show&amp;tc=ffffff">Try it: white text on a blue scale</a></p>
+
+				<h3 id="app-dataviz">Palettes for charts and maps</h3>
+				<ul class="docu-feature-list">
+					<li><strong>Sequential</strong> (low → high values): light to dark of one or two hues, mixed in <em>Oklab</em> so each step looks equally different. <a href="../index.html?c1=fff7bc&amp;m1=oklab&amp;c2=3f007d&amp;m2=oklab&amp;st=7&amp;od=0&amp;gm=oklab">Try it</a></li>
+					<li><strong>Diverging</strong> (below / above a midpoint): two opposite hues mixed in <em>Oklab</em> meet in a neutral middle. Use an odd number of steps so the middle swatch is the neutral one. <a href="../index.html?c1=2166ac&amp;m1=oklab&amp;c2=b2182b&amp;m2=oklab&amp;st=9&amp;od=0&amp;gm=oklab">Try it</a></li>
+					<li><strong>Categories</strong> (distinct series): mix in <em>Oklch</em> with the <em>longer</em> hue way, so the steps walk around the color wheel at the same lightness. <a href="../index.html?c1=e0315a&amp;m1=oklch&amp;c2=e04a2b&amp;m2=oklch&amp;st=8&amp;od=0&amp;gm=oklch&amp;gw=long">Try it</a></li>
 				</ul>
 
+				<h3 id="app-css-gradient">Smooth CSS gradient backgrounds</h3>
+				<p>Set Steps to ∞ to see the continuous gradient, click it and copy the <code>linear-gradient(…)</code>. Compare the mixing spaces: between blue and yellow, <em>RGB</em> passes a dull gray, <em>Oklch</em> stays vivid. The copied CSS uses the same space (e.g. <code>in oklch</code>), so the browser draws exactly what you see.</p>
+				<p><a href="../index.html?c1=2563eb&amp;m1=oklch&amp;c2=facc15&amp;m2=oklch&amp;st=17&amp;od=0&amp;gm=oklch&amp;gw=short">Try it: blue to yellow, continuous</a></p>
+
+				<h3 id="app-photo">Colors from a photo, logo or screenshot</h3>
+				<p>Open the <span class="docu-icon-chip"><img class="icon" src="../assets/icons/eye-dropper-solid-full.svg" alt="" />image picker</span>, drop or paste a picture and click the pixels you want as Color 1 and Color 2. The gradient between them gives you matching in-between colors, for example a palette derived from a brand logo or a mood picture.</p>
+				<p><a href="../#image">Try it: open the image picker</a></p>
+
+				<h3 id="app-image-gradient">Recolor a photo with your gradient</h3>
+				<p>Open the <span class="docu-icon-chip"><img class="icon" src="../assets/icons/image-solid-full.svg" alt="" />image gradient</span> and drop a photo: it is shown in the colors of your gradient (a gradient map). Use it to try a palette on a real picture, to make duotone images for a website, or to see how a color scale looks on photographic content. Download the result as PNG.</p>
+				<p><a href="../#image-gradient">Try it: open the image gradient</a></p>
+
+				<h3 id="app-variants">Dark mode, complements and variations</h3>
+				<ul class="docu-feature-list">
+					<li><strong>Dark mode counterpart:</strong> <em>HSL-Invert</em> turns a light color into a dark one with the same hue and saturation (and back).</li>
+					<li><strong>Complementary color:</strong> <em>RGB-Invert</em> gives the opposite color; the gradient between both shows the transition.</li>
+					<li><strong>Variations of one color:</strong> copy Color 1 to Color 2 and change only one slider, e.g. lightness, to get a monochrome row.</li>
+					<li><strong>Inspiration:</strong> <em>Random</em> sets a random color; repeat until you like it.</li>
+				</ul>
+
+				<h3 id="app-convert">Convert color values between formats</h3>
+				<p>Enter a color in any model, or paste a HEX code, then click its swatch to copy it as HEX, <code>rgb()</code>, HSL, HWB, OKLCH, OKLab, Lab, LCH and more. Developers can switch the component inputs to <code>0–1</code> floats as used in shaders and 3D engines (see <a href="#value-formats">value formats</a>).</p>
+			</section>
+
+			<section class="guide-content" id="colors">
+				<h2>Color 1 &amp; Color 2</h2>
+				<p>Both endpoint colors are set independently. Each has its own color model, sliders, number inputs and HEX field.</p>
+				<ul class="docu-feature-list">
+					<li><span class="docu-icon-chip"><img class="icon" src="../assets/icons/arrows-rotate-solid-full.svg" alt="Switch color model" /></span> <strong>Color model:</strong> HSL, RGB, HSV, Oklab or Oklch. Switching the model never changes the color.</li>
+					<li><strong>Sliders:</strong> the slider backgrounds preview the colors along each component (see <a href="#app-chooser">Easy color chooser</a>).</li>
+					<li><span class="docu-icon-chip">H</span><span class="docu-icon-chip">S</span><span class="docu-icon-chip">L</span> <span class="docu-icon-chip"><img class="icon" src="../assets/icons/arrows-left-right-solid-full.svg" alt="X axis" /><img class="icon" src="../assets/icons/arrows-up-down-solid-full.svg" alt="Y axis" /></span> <strong>2D color plane:</strong> click a channel button in the first column or double-click its slider. That component stays fixed; drag on the plane to set the other two (first one left → right, second one bottom → top).</li>
+					<li><strong>HEX field:</strong> type <code>#rrggbb</code> or the short form <code>#rgb</code>. Invalid input is marked and the color keeps its last valid value.</li>
+					<li><span class="docu-icon-chip"><img class="icon" src="../assets/icons/shuffle-solid-full.svg" alt="" />Random</span> random color · <span class="docu-icon-chip"><img class="icon" src="../assets/icons/circle-half-stroke-solid-full.svg" alt="" />RGB-Invert</span> complementary color · <span class="docu-icon-chip"><img class="icon" src="../assets/icons/circle-half-stroke-solid-full.svg" alt="" />HSL-Invert</span> lightness flipped, hue and saturation kept · <span class="docu-icon-chip"><img class="icon" src="../assets/icons/right-long-solid-full.svg" alt="" /><img class="icon" src="../assets/icons/left-long-solid-full.svg" alt="" />Copy</span> copy one color to the other.</li>
+				</ul>
+
+				<h3 id="value-formats">Value formats</h3>
+				<p>Click the <em>border</em> of a component input to cycle its format. All three inputs of that color change together; a lit ring segment shows the active format. The color itself never changes, and the choice is remembered per color and per model.</p>
 				<table class="docu-table">
 					<thead>
-						<tr>
-							<th>Color space</th>
-							<th>Channels (1st col, default value format)</th>
-							<th>CSS Gradient Syntax</th>
-							<th>Main advantage</th>
-							<th>Typical limitation</th>
-						</tr>
+						<tr><th>Model</th><th>Formats (first = default)</th></tr>
 					</thead>
 					<tbody>
-						<tr>
-							<td><strong>RGB</strong></td>
-							<td><code>R</code>, <code>G</code>, <code>B</code> (0–255)</td>
-							<td><code>linear-gradient(90deg, …)</code></td>
-							<td>Familiar, predictable channel interpolation</td>
-							<td>Can produce visually uneven gradients and desaturated midpoints between complementary colors</td>
-						</tr>
-						<tr>
-							<td><strong>HSL</strong></td>
-							<td><code>H</code> (0–360°), <code>S</code>, <code>L</code> (0–100%)</td>
-							<td><code>in hsl shorter|longer hue</code></td>
-							<td>Intuitive hue, saturation, and lightness controls</td>
-							<td>Lightness and saturation do not correspond consistently to human perception</td>
-						</tr>
-						<tr>
-							<td><strong>HSV</strong></td>
-							<td><code>H</code> (0–360°), <code>S</code>, <code>V</code> (0–100%)</td>
-							<td><code>in hsl shorter|longer hue</code></td>
-							<td>Convenient for picking and manipulating colors</td>
-							<td>Value and saturation are not perceptually uniform; no native CSS <code>in hsv</code> interpolation space</td>
-						</tr>
-						<tr>
-							<td><strong>OKLab</strong></td>
-							<td><code>l</code> (0–100%), <code>a</code>, <code>b</code> (−0.4–0.4)</td>
-							<td><code>in oklab</code></td>
-							<td>Perceptually oriented interpolation using three Cartesian coordinates</td>
-							<td>Less intuitive for manually choosing a color</td>
-						</tr>
-						<tr>
-							<td><strong>OKLCH</strong></td>
-							<td><code>l</code> (0–100%), <code>c</code> (0–0.4), <code>h</code> (0–360°)</td>
-							<td><code>in oklch shorter|longer hue</code></td>
-							<td>Perceptually oriented controls for lightness, chroma, and hue</td>
-							<td>Hue behavior and sRGB gamut boundaries require some care</td>
-						</tr>
+						<tr><td><strong>RGB</strong></td><td><code>0–255</code> → hex bytes <code>00–ff</code> → <code>0–1</code></td></tr>
+						<tr><td><strong>HSL / HSV</strong></td><td><code>360° / 100% / 100%</code> → <code>360° / 0–1 / 0–1</code> → all <code>0–1</code></td></tr>
+						<tr><td><strong>Oklab / Oklch</strong></td><td>lightness <code>l</code> in <code>%</code> → <code>0–1</code> (other components unchanged)</td></tr>
 					</tbody>
 				</table>
+				<p>Percent and degrees suit design tools and CSS; <code>0–1</code> suits shaders, 3D engines and color libraries. Arrow keys and spin buttons change the last shown digit. Entries out of range or not a number get a red border and a tooltip explaining the problem.</p>
+			</section>
 
-				<h3 id="value-formats">Component Value Formats: Designer and Developer Units</h3>
-				<p>The same color is written differently depending on the tool. Design software and CSS use degrees, percent, and 8-bit values; shaders, engines, and color libraries mostly expect floats from 0 to 1. Each color space therefore offers several <strong>value formats</strong> for its three component inputs and sliders. The first format in each row below is the default.</p>
+			<section class="guide-content" id="gradient">
+				<h2>Gradient</h2>
+				<ul class="docu-feature-list">
+					<li><strong>Steps</strong> (2–16, or ∞ for a continuous gradient): number of swatches from Color 1 to Color 2.</li>
+					<li><strong>Overdrive</strong> (0–16): adds swatches beyond both colors, continuing the row lighter / darker or further along the hue. Repeated colors at the limits are dropped automatically.</li>
+					<li><span class="docu-icon-chip"><img class="icon" src="../assets/icons/arrows-rotate-solid-full.svg" alt="" />HSL / RGB / HSV / Oklab / Oklch</span> <strong>Mixing space:</strong> how the in-between colors are calculated (see <a href="#color-spaces">Which color space?</a>).</li>
+					<li><span class="docu-icon-chip"><img class="icon" src="../assets/icons/down-left-and-up-right-to-center-solid-full.svg" alt="" />shorter</span> <span class="docu-icon-chip"><img class="icon" src="../assets/icons/up-right-and-down-left-from-center-solid-full.svg" alt="" />longer</span> <strong>Hue way</strong> (HSL, HSV, Oklch): the short way around the color wheel, or the long way through all other hues.</li>
+					<li><span class="docu-icon-chip"><img class="icon" src="../assets/icons/right-long-solid-full.svg" alt="" /><img class="icon" src="../assets/icons/down-long-solid-full.svg" alt="" /><img class="icon" src="../assets/icons/left-long-solid-full.svg" alt="" /><img class="icon" src="../assets/icons/up-long-solid-full.svg" alt="" /></span> <strong>Direction:</strong> right, down, left or up.</li>
+					<li><strong>Swatch positions:</strong> drag the knobs on the bar below the swatches to move a swatch along the gradient; its color follows live. Double-click a knob to reset all positions. A marker line under the swatches shows where Color 1 and Color 2 are.</li>
+					<li><span class="docu-icon-chip"><img class="icon" src="../assets/icons/gear-solid-full.svg" alt="Gradient options" /></span> <strong>Gradient options:</strong> gap, corner radius, font, text alignment and your own swatch text, all with live preview. Large radius plus gap gives round swatches.</li>
+				</ul>
+			</section>
+
+			<section class="guide-content" id="contrast">
+				<h2>Contrast check</h2>
+				<p>Choose a fixed <strong>text color</strong> (black, white or custom) to test the swatches as backgrounds, or a fixed <strong>back color</strong> to test them as text. Each swatch shows the WCAG 2.1 contrast ratio and a badge:</p>
+				<table class="docu-table">
+					<thead><tr><th>Badge</th><th>Ratio</th><th>Good for</th></tr></thead>
+					<tbody>
+						<tr><td><strong>AAA</strong></td><td>≥ 7 : 1</td><td>all text, highest level</td></tr>
+						<tr><td><strong>AA</strong></td><td>≥ 4.5 : 1</td><td>normal body text</td></tr>
+						<tr><td><strong>AA+</strong></td><td>≥ 3 : 1</td><td>large text, icons, borders</td></tr>
+						<tr><td><strong>Fail</strong></td><td>&lt; 3 : 1</td><td>decoration only</td></tr>
+					</tbody>
+				</table>
+				<p><span class="docu-icon-chip"><img class="icon" src="../assets/icons/eye-solid-full.svg" alt="Show" /><img class="icon" src="../assets/icons/eye-slash-solid-full.svg" alt="Hide" /></span> hides the contrast info for a clean view.</p>
+			</section>
+
+			<section class="guide-content" id="export">
+				<h2>Copy &amp; export</h2>
+				<ul class="docu-feature-list">
+					<li><strong>Click a swatch:</strong> copy its color as HEX (also with alpha), <code>rgb()</code>, RGBA, HSL, HSLA, HSV, HWB, OKLCH, OKLab, Lab, LCH or CSS variable; the <em>Transparency</em> slider sets the alpha. Export the swatch as HTML, CSS, SVG or PNG.</li>
+					<li><strong>Click the continuous gradient</strong> (Steps = ∞): copy the CSS <code>linear-gradient(…)</code> or save it as SVG / PNG.</li>
+					<li><strong>Export button:</strong> the whole palette as PNG or SVG (as seen on screen), as HTML / CSS with one class per swatch, as a HEX list, as <code>:root</code> CSS variables, or as a JSON file.</li>
+					<li>HTML and CSS exports contain your gradient options but never the contrast info. Moved swatch positions are used by all exports.</li>
+				</ul>
+			</section>
+
+			<section class="guide-content" id="image-picker">
+				<h2>Image color picker</h2>
+				<p>The <span class="docu-icon-chip"><img class="icon" src="../assets/icons/eye-dropper-solid-full.svg" alt="Image color picker" /></span> button in the header opens a picture in which you click a pixel to take its color.</p>
+				<ul class="docu-feature-list">
+					<li><strong>Load an image:</strong> choose a file, paste with Ctrl+V, or drop it anywhere on the app page. A dropped JSON file loads a saved palette instead.</li>
+					<li><strong>Target:</strong> <code>1</code> Color 1, <code>2</code> Color 2, <code>T</code> text color, <code>B</code> back color or <code>P</code> page color; each button shows the current color, its letter matches the marker. The target stays selected, so you can pick again and again.</li>
+					<li><strong>Sample:</strong> a single pixel, or the average of 3×3 or 5×5 pixels for noisy photos.</li>
+					<li><strong>Loupe, zoom and pan:</strong> the loupe magnifies the pixels and shows the color a click would take. Zoom with wheel, pinch or <code>+</code> <code>-</code> <code>0</code>; drag to pan. On touch screens the loupe sits above your finger and the pick happens on release.</li>
+					<li><strong>Markers</strong> <code>1</code> <code>2</code> <code>T</code> <code>B</code> <code>P</code> show where each color was picked.</li>
+					<li>While the picker is open, the gradient stays visible at the edge of the screen and the gradient controls move into the picker, so you see every pick take effect.</li>
+					<li>The image stays in this browser only; it is never shared or exported.</li>
+				</ul>
+			</section>
+
+			<section class="guide-content" id="image-gradient">
+				<h2>Image gradient</h2>
+				<p>The <span class="docu-icon-chip"><img class="icon" src="../assets/icons/image-solid-full.svg" alt="Image gradient" /></span> button next to the image picker shows the loaded picture recolored with the current gradient. Both buttons open the same popup in their own view: the image, zoom and pan stay when you switch between them.</p>
+				<ul class="docu-feature-list">
+					<li><strong>Mode:</strong> what puts a pixel along the gradient; one button cycles through the three modes. <em>Brightness</em>: dark pixels take the Color 1 end, light pixels the Color 2 end. <em>Hue</em>: pixels are ordered by their hue between Start and End. <em>Colors</em>: pixels are ordered by their color between the Start color and the End color.</li>
+					<li><strong>Start and End:</strong> choose <em>Start</em> or <em>End</em>, then click the image to set it from that pixel. Start takes the Color 1 end of the gradient, End the Color 2 end. The buttons show their current value as color, the markers <code>S</code> and <code>E</code> show where you picked them. <span class="docu-icon-chip"><img class="icon" src="../assets/icons/arrows-left-right-solid-full.svg" alt="" />swap</span> exchanges them.</li>
+					<li><strong>Auto</strong> finds Start and End from the image again. Automatic values follow what covers the most pixels. In <em>Colors</em> the automatic axis is the direction in which the colors of the picture differ most; on many photos this is pale → strong color and not the two colors your eye sees, for example when the second color covers only a few percent of the picture. Pick Start and End yourself in that case. A picture without colors (greyscale) has no range in <em>Hue</em> and <em>Colors</em>: it stays unchanged until you pick both ends.</li>
+					<li><strong>Lightness</strong> (keep lightness): on, every pixel keeps its own lightness and takes only the color of the gradient, so the texture stays. Off, every pixel becomes exactly a gradient color. <strong>Grey</strong> (keep grey): on, pixels with almost no color stay as they are. Each mode remembers both settings; in <em>Hue</em> grey always stays, as grey has no hue.</li>
+					<li><strong>Steps</strong> give flat bands in exactly the swatch colors, <strong>∞</strong> gives a smooth result. Overdrive colors appear at both ends, the gradient direction does not change the picture.</li>
+					<li>The chips <strong>1</strong> and <strong>2</strong> in the popup change Color 1 and Color 2 directly; the gradient and the picture follow while the color dialog is open. Gradient, Steps and Overdrive are in the popup header, too; controls that do not change the picture (direction, contrast info, options, load, export) are left out in this view.</li>
+					<li>The switch <span class="docu-icon-chip"><img class="icon" src="../assets/icons/image-solid-full.svg" alt="" />Gradient</span> / <span class="docu-icon-chip"><img class="icon" src="../assets/icons/eye-solid-full.svg" alt="" />Original</span> left of Start shows the recolored or the original picture, so you see the real colors while you pick Start and End and switch back to check the result. <span class="docu-icon-chip"><img class="icon" src="../assets/icons/download-solid-full.svg" alt="" /></span> downloads the recolored picture as PNG in full size, without markers. On screen large pictures are shown with at most 2 megapixels.</li>
+					<li><strong>What is stored:</strong> the image and the picked Start and End are kept in this browser with the image; mode and toggles start at their defaults after a reload. Nothing of this is part of the URL, presets or JSON export, and the recolored picture is never stored.</li>
+				</ul>
+			</section>
+
+			<section class="guide-content" id="page">
+				<h2>Page color, save &amp; share</h2>
+				<ul class="docu-feature-list">
+					<li><span class="docu-icon-chip"><img class="icon" src="../assets/icons/moon-solid-full.svg" alt="Black" /><img class="icon" src="../assets/icons/sun-solid-full.svg" alt="White" /><img class="icon" src="../assets/icons/palette-solid-full.svg" alt="Custom" /></span> <strong>Page color:</strong> black, white, or any color (also Color 1 or Color 2) to preview your palette on its real background. The controls switch to light or dark automatically.</li>
+					<li><strong>Share:</strong> the browser address always contains the complete palette with all settings. Copy it to bookmark or send your palette.</li>
+					<li><span class="docu-icon-chip"><img class="icon" src="../assets/icons/folder-open-solid-full.svg" alt="Load" /><img class="icon" src="../assets/icons/floppy-disk-solid-full.svg" alt="Save" /></span> <strong>Save &amp; load:</strong> store palettes under a name in this browser, or as a JSON file. Your last state is kept automatically, also when you visit these docs.</li>
+				</ul>
+			</section>
+
+			<section class="guide-content" id="color-spaces">
+				<h2>Which color space?</h2>
 				<table class="docu-table">
 					<thead>
-						<tr>
-							<th>Color space</th>
-							<th>Designers (Photoshop, Figma, CSS)</th>
-							<th>Developers (shaders, engines, libraries)</th>
-							<th>Value formats in SpectrumStep</th>
-						</tr>
+						<tr><th>Space</th><th>Components</th><th>Use it when</th><th>Watch out</th></tr>
 					</thead>
 					<tbody>
-						<tr>
-							<td><strong>RGB</strong></td>
-							<td>0–255, plus hex</td>
-							<td>0–1 floats (GLSL, Three.js, Unity, Blender, Godot)</td>
-							<td><code>0–255</code> → <code>00–ff</code> hex bytes → <code>0.000–1.000</code></td>
-						</tr>
-						<tr>
-							<td><strong>HSL / HSV</strong></td>
-							<td>360° / 100% / 100%</td>
-							<td>all 0–1 (Three.js <code>setHSL</code>, Python <code>colorsys</code>, Apple <code>UIColor</code>, Java <code>HSBtoRGB</code>)</td>
-							<td><code>360° / 100% / 100%</code> → <code>360° / 0–1 / 0–1</code> → <code>0–1 / 0–1 / 0–1</code></td>
-						</tr>
-						<tr>
-							<td><strong>OKLab</strong></td>
-							<td><code>l</code> in % (e.g. oklch.com), <code>a</code>/<code>b</code> raw ±0.4</td>
-							<td><code>l</code> 0–1, <code>a</code>/<code>b</code> raw (Tailwind v4, culori, colorjs.io)</td>
-							<td><code>l</code> 0–100% → <code>l</code> 0–1 (<code>a</code>, <code>b</code> always raw)</td>
-						</tr>
-						<tr>
-							<td><strong>OKLCH</strong></td>
-							<td><code>l</code> in %, <code>c</code> raw 0–0.4, <code>h</code> in degrees</td>
-							<td><code>l</code> 0–1, <code>c</code> raw, <code>h</code> in degrees</td>
-							<td><code>l</code> 0–100% → <code>l</code> 0–1 (<code>c</code> always raw, <code>h</code> always 0–360°)</td>
-						</tr>
+						<tr><td><strong>RGB</strong></td><td>red, green, blue</td><td>you have values from code or need plain channel mixing</td><td>mixes of opposite colors turn gray</td></tr>
+						<tr><td><strong>HSL</strong></td><td>hue, saturation, lightness</td><td>you think in “hue, paler, darker”</td><td>equal lightness looks very different per hue (yellow vs. blue)</td></tr>
+						<tr><td><strong>HSV</strong></td><td>hue, saturation, value</td><td>you know it from color pickers in image editors</td><td>same as HSL</td></tr>
+						<tr><td><strong>Oklab</strong></td><td>lightness, green–red, blue–yellow</td><td>you want smooth, even gradients without hue jumps</td><td>less intuitive for picking</td></tr>
+						<tr><td><strong>Oklch</strong></td><td>lightness, chroma (vividness), hue</td><td>you want even scales and predictable lightness across hues</td><td>very vivid values may not fit on screen</td></tr>
 					</tbody>
 				</table>
-				<ul>
-					<li><strong>Switching:</strong> Click the <em>border</em> of any of the three component inputs (the pointer turns into a hand there). All three inputs and sliders of that color change together. Clicks inside the field place the caret and select text as usual.</li>
-					<li><strong>Ring indicator:</strong> The lit segment on the border of the three inputs shows the active format and turns one step per switch, exactly like the switch buttons (a third of the frame per format in RGB/HSL/HSV, half of it in OKLab/OKLCH).</li>
-					<li><strong>Remembered per color and color space:</strong> Color 1 and Color 2 each keep their own format for every color space. Cycling HSL → RGB → … and back returns to the format you chose there.</li>
-					<li><strong>No loss of accuracy:</strong> A format only changes how the value is displayed and entered. The engine keeps the exact value (HSL/HSV and <code>l</code> as 0–1, RGB as 0–255, <code>a</code>/<code>b</code>/<code>c</code> raw), so an RGB value of <code>0.123</code> is still <code>0.123</code> after cycling through the rounded <code>0–255</code> and hex displays. Editing one component leaves the other two untouched.</li>
-					<li><strong>Hex bytes:</strong> Two hexadecimal digits per channel without decimals, rounded to the nearest byte. Upper- and lowercase are accepted, and a single digit means a leading zero (<code>8</code> is read as <code>08</code>). The arrow keys step by one byte.</li>
-					<li><strong>Fixed number of decimals, right-aligned:</strong> Every format always shows all of its decimals including trailing zeros (<code>212.0</code>, <code>0.500</code>; one decimal for degrees and percent, three for 0–1 and raw values, four for a 0–1 hue so it matches the 0.1° resolution). All color inputs, including the <code>#rrggbb</code> field, are right-aligned so decimal points and last digits line up, with room for one extra character such as the minus sign of OKLab <code>a</code>/<code>b</code>. Typed text is normalised when you leave the field or press Enter.</li>
-					<li><strong>Fine-tuning by one digit:</strong> The browser's up/down buttons and the arrow keys change the value by one unit of its last displayed digit: 0.1 for degrees and percent, 0.001 for 0–1 and raw values, 0.0001 for a 0–1 hue, 1 for 0–255 and hex bytes. They stop at the limits of the range.</li>
-					<li><strong>Erroneous entries:</strong> Invalid hex digits, text that is not a number, and values above or below the range are not corrected silently. The text stays exactly as typed, the field gets a red border, and a tooltip names the problem (for example “Value too high: the maximum is 0.400”). The color keeps its last valid value until the entry is fixed.</li>
-					<li><strong>Tooltips:</strong> The tooltips of each slider and input state the active range and resolution and what the engine does with the value (for example “the engine divides it by 100” or “multiplies it by 255”).</li>
-					<li><strong>Sharing and storage:</strong> All ten format choices (2 colors × 5 color spaces) are packed into the single URL search parameter <code>im</code>: two bits per color space in the order HSL, RGB, HSV, Oklab, Oklch, Color 1 first, written as one base-36 number (at most four characters, omitted while everything is on the default). The channel parameters <code>ch1</code> / <code>ch2</code> use the units of the active format (hex bytes are written as decimal 0–255). Named presets and JSON export/import store the same information as <code>inputMode</code>.</li>
-				</ul>
-
-				<h3>What happens when you convert an out-of-gamut color to HEX? (Gamut Mapping)</h3>
-				<p>Unlike HSL and HSV—which are mathematical re-mappings of the sRGB cube—<strong>OKLab</strong> and <strong>OKLCH</strong> can describe colors across the entire human visual gamut, including ultra-vivid colors that cannot be displayed on standard sRGB monitors or encoded as 24-bit <code>#RRGGBB</code> HEX values. Out-of-gamut coordinates can occur both when picking high chroma values manually and when interpolating in OKLCH between two in-gamut colors.</p>
-				<p><strong>Reduce the chroma until the color fits:</strong> Suppose the desired color is too vivid for sRGB. Instead of naively clamping individual R, G, and B channels (which distorts both hue and perceived lightness), SpectrumStep gradually reduces the color's <strong>chroma</strong> via binary search while holding <strong>lightness</strong> and <strong>hue</strong> constant until the color can be represented within the sRGB gamut:</p>
-				<pre class="docu-flow">Original:      L = 70%, C = 0.30, H = 145°
-                         ↓
-Reduce chroma: L = 70%, C = 0.20, H = 145°
-                         ↓
-Convert to sRGB
-                         ↓
-Output HEX</pre>
-				<p><em>Note: The numbers above illustrate the conceptual process; they are not a computed conversion of the example color.</em></p>
-				<p>By preserving perceptual lightness (<code>l</code>) and hue angle (<code>h</code>) while reducing chroma (<code>c</code>, or proportionally scaling <code>a</code> and <code>b</code> in OKLab), you obtain a much closer visual match to the intended color and preserve consistent WCAG contrast ratios. This process is called <strong>gamut mapping</strong>. While more sophisticated algorithms (such as CSS Color 4 ΔEOK gamut mapping) are possible, chroma reduction at constant lightness and hue is a fast, predictable, and visually faithful method.</p>
-
-				<h3 id="swatch-options">Gradient Options: Style the Swatches</h3>
-				<p>The gear button in the <em>Gradient</em> fieldset opens a popup below the gradient. Every control updates the page live, so you see the result in the swatches, the continuous gradient and the color input bars while you edit.</p>
-				<ul class="docu-feature-list">
-					<li><strong>gap</strong> (default 4px): spacing between swatches and between the color input bars. It affects only the page, not the HTML export of a single swatch.</li>
-					<li><strong>border-radius</strong> (default 8px, up to 96px): corner radius of the swatches and of the continuous gradient. Together with the gap, large values give round swatches.</li>
-					<li><strong>font-size</strong> (default 16px), <strong>font-weight</strong>, <strong>font-style</strong>, <strong>font-family</strong> and <strong>text-decoration</strong>: the switch buttons show each value in its own style.</li>
-					<li><strong>horizontal / vertical align</strong>: place the swatch text anywhere in the whole swatch. The text is the HEX value by default, or the <strong>text</strong> you type. The contrast ratio and the AA / AAA badge always sit at 1/3 and 2/3 of the swatch (horizontally for stacked swatches, vertically for side-by-side swatches), so by default the text is centered between them.</li>
-					<li>All options are stored in the share link (<code>so</code> and <code>sx</code>, omitted while default), in saved presets and in the JSON export.</li>
-				</ul>
-
-				<h3 id="swatch-export">Swatch and Gradient Export</h3>
-				<ul class="docu-feature-list">
-					<li><strong>Click a swatch:</strong> copy the color as HEX, HEX with alpha, RGB, <code>rgb()</code>, RGBA, HSL, HSLA, HSV, HWB, OKLCH, OKLab, Lab or LCH, or as CSS variable <code>--spectrum-N: #rrggbb;</code>. The <em>Transparency</em> slider (0% = opaque) sets the alpha of the formats that carry one. Export the swatch as HTML with inline CSS, HTML with a <code>&lt;style&gt;</code> element, CSS only, SVG or PNG. SVG and PNG show the swatch as drawn on screen, including the contrast info when it is visible.</li>
-					<li><strong>HTML and CSS export</strong> never contain the contrast info. The outer <code>.spectrumstep-container</code> has the exact pixel size of the swatch, the inner <code>.spectrumstep-swatch</code> fills it and carries your color, text and alignment options. The class names are specific to SpectrumStep to avoid clashes with other styles.</li>
-					<li><strong>Click the continuous gradient (Steps = ∞):</strong> copy the CSS <code>linear-gradient(...)</code> or save it as SVG or PNG.</li>
-					<li><strong>Export button:</strong> PNG and SVG show exactly what is on screen (swatches or the continuous gradient, with or without contrast info). <em>Export HTML</em> delivers all swatches in one container that has your gap, direction and size, each swatch with its own class <code>spectrumstep-swatch-1</code>, <code>-2</code>, …; for the continuous gradient the background is the actual CSS gradient.</li>
-					<li><strong>Dragged swatch positions:</strong> the colors of swatches whose knobs were dragged are used by all exports. The positions are stored in the share link (<code>sp</code>, compact: 2 base-36 digits per swatch), presets and JSON; they are dropped as soon as the gradient itself (colors, spaces, Steps, Overdrive, direction, hue path) changes.</li>
-				</ul>
-
-				<h3 id="image-picker">Image Color Picker</h3>
-				<p>The <span class="docu-icon-chip"><img class="icon" src="../assets/icons/eye-dropper-solid-full.svg" alt="Image color picker" /></span> button in the header opens a popup in which you click a pixel of a picture to set a color of the app.</p>
-				<ul class="docu-feature-list">
-					<li><strong>Loading:</strong> choose a file in the drop area, paste an image with Ctrl+V, or drop it anywhere on the app page, also while a popup is open. A dropped JSON file is loaded as a palette instead, any other file is reported and ignored. A new image replaces the loaded one without asking. Images from other web addresses cannot be read because of browser security rules, so there is no URL input.</li>
-					<li><strong>Targets:</strong> <em>Color 1</em>, <em>Color 2</em>, <em>Text</em> and <em>Back</em> (the custom colors of the contrast check) or <em>Page</em> (the page color). Every target button shows its current color. The target never switches by itself, so you can pick again and again.</li>
-					<li><strong>Sample:</strong> <em>1 px</em> takes the exact pixel under the pipette tip, <em>3×3</em> and <em>5×5</em> average the pixels around it. Fully transparent pixels are skipped; a click on a fully transparent pixel does nothing. A pick happens when you release the pointer without having moved it more than 4px.</li>
-					<li><strong>Loupe:</strong> shows 11×11 magnified pixels around the pointer with the sample area framed, and the hex value a click would pick. On touch screens one finger aims (the loupe is above the finger, the pick happens on release) and two fingers pan and zoom. With the loupe off, a tap picks, one finger pans and two fingers zoom.</li>
-					<li><strong>Zoom and pan:</strong> the image starts fitted into the popup. Mouse wheel or pinch zooms at the pointer up to 32×, dragging pans, <code>+</code>, <code>-</code> and <code>0</code> (fit) work from the keyboard, and the zoom button fits the image. Images are shown with EXIF rotation; very large images are downscaled for display and sampling (the title shows the original size).</li>
-					<li><strong>Markers:</strong> a ring labeled <code>1</code>, <code>2</code>, <code>T</code>, <code>B</code> or <code>P</code> marks the spot of the last pick of each target. It disappears when that color is changed in any other way, and when the image is replaced or removed.</li>
-					<li><strong>Docked view:</strong> while the image popup or the gradient options popup is open, the header stays at the top and the gradient is docked at the bottom (right / left direction) or stretched over the full height at the right edge (down / up; it scrolls when the swatches do not fit), display only but live, so you see every pick take effect. The popup uses the page color, also a custom back color. The header remains usable: the back buttons change the page color while the image popup stays open (the custom chooser opens above it); the <em>App</em> link, the logo and any free spot of the header close the popups. The gradient options popup (gear button) opens over the image popup, and the image popup remains when it is closed. Steps and Overdrive show their label above the slider, so the header rows are not taller than the buttons.</li>
-					<li><strong>Gradient controls in the popup:</strong> the <em>Gradient</em> block (space, direction, hue path, contrast info, options, load, export), <em>Steps</em> and <em>Overdrive</em> sit in the popup header next to the picker tools and wrap on narrow screens; they move back to the page when the popup closes. Changing the direction rearranges the docked gradient. PNG, SVG and HTML exports started from here use the gradient exactly as it is displayed docked (stretched to the full width or height), so their size can differ from the normal view. The <em>Fit</em> button (arrows icon) fits the whole image.</li>
-					<li><strong>What is stored where:</strong> the image, its title and the markers are kept in this browser only (IndexedDB), so it is still there after a reload and after a visit to the docs. The trash button removes the image and this copy. Target, sample size, loupe, zoom and pan are not stored. The image is never part of the share link, saved presets, session state or JSON export; the picked colors are, like any other color. The links in the docs header lead back to the app with the search params of your last palette, so a visit to the docs does not reset your colors.</li>
-				</ul>
-
-				<h3>Technical Function Description</h3>
-				<ul class="docu-feature-list">
-					<li>
-						<span class="docu-icon-chip"><img class="icon" src="../assets/icons/moon-solid-full.svg" alt="Black back" /><img class="icon" src="../assets/icons/sun-solid-full.svg" alt="White back" /><img class="icon" src="../assets/icons/palette-solid-full.svg" alt="Custom back" /></span>
-						<strong>Back Color &amp; Adaptive Theme:</strong> Choose a pure black or white back, or open the custom back chooser to pick a color directly or use Color 1 / Color 2. The surrounding UI automatically selects a light or dark theme for contrast. Your back color and chooser selection are retained in the session and saved presets, included in shareable URLs and JSON export/import, and can be canceled with the chooser's X button.
-					</li>
-					<li>
-						<span class="docu-icon-chip"><img class="icon" src="../assets/icons/arrows-rotate-solid-full.svg" alt="Color space switch" /></span>
-						<strong>Color 1 and Color 2 Input Models (HSL, RGB, HSV, Oklab, Oklch):</strong> Each endpoint supports 6-digit or 3-digit shorthand HEX codes (<code>#RGB</code> → <code>#RRGGBB</code>), native color picking, and high-precision sliders (0.1° / 0.1% resolution in HSL/HSV, 8-bit 0–255 in RGB, 0.001 resolution for OKLab <code>a</code>/<code>b</code> and OKLCH <code>c</code>) with dynamic gradient tracks showing the effect of each parameter. Clicking the border of a component input cycles its <a href="#value-formats">value format</a> (degrees/percent, 0–255, hex bytes, or 0–1 floats); a ring segment on the input border shows the active format. The first column displays the active model's component identifiers (<code>H/S/L</code>, <code>R/G/B</code>, <code>H/S/V</code>, lowercase <code>l/a/b</code>, or lowercase <code>l/c/h</code>).
-					</li>
-					<li>
-						<span class="docu-icon-chip">H / S / L</span>
-						<span class="docu-icon-chip">R / G / B</span>
-						<span class="docu-icon-chip">H / S / V</span>
-						<span class="docu-icon-chip">l / a / b</span>
-						<span class="docu-icon-chip">l / c / h</span>
-						<span class="docu-icon-chip"><img class="icon" src="../assets/icons/arrows-left-right-solid-full.svg" alt="Horizontal X-axis component" /><img class="icon" src="../assets/icons/arrows-up-down-solid-full.svg" alt="Vertical Y-axis component" /></span>
-						<strong>2D Color Plane Picker Popup:</strong> Clicking any channel button in the first column or double-clicking any channel's range slider fixes that color component and opens a 2D color plane directly below the selected row, aligned to the exact width of the channel range slider and sized so it never overlaps the gradient swatches below. Dragging across the plane selects the remaining two components simultaneously—first remaining channel along X (left → right: min → max) and second along Y (bottom → top: min → max)—while updating the gradient palette in real time.
-					</li>
-					<li>
-						<span class="docu-icon-chip"><img class="icon" src="../assets/icons/shuffle-solid-full.svg" alt="Random color" /></span>
-						<strong>Random Endpoint Color:</strong> Generates a uniform random 24-bit sRGB color (<code>R, G, B ∈ [0, 255]</code>) for rapid palette exploration.
-					</li>
-					<li>
-						<span class="docu-icon-chip"><img class="icon" src="../assets/icons/circle-half-stroke-solid-full.svg" alt="RGB-Invert" /></span>
-						<strong>RGB-Invert (Complement):</strong> Inverts all three sRGB channels (<code>255 − R, 255 − G, 255 − B</code>), rotating hue by 180° and inverting lightness simultaneously.
-					</li>
-					<li>
-						<span class="docu-icon-chip"><img class="icon" src="../assets/icons/circle-half-stroke-solid-full.svg" alt="HSL-Invert" /></span>
-						<strong>HSL-Invert (Lightness Reflection):</strong> Reflects lightness across the midpoint (<code>L' = 100% − L</code>) while keeping Hue and Saturation constant—ideal for converting UI tokens between light and dark themes.
-					</li>
-					<li>
-						<span class="docu-icon-chip"><img class="icon" src="../assets/icons/right-long-solid-full.svg" alt="Copy Color 1 to Color 2" /><img class="icon" src="../assets/icons/left-long-solid-full.svg" alt="Copy Color 2 to Color 1" /></span>
-						<strong>Copy Endpoint Color:</strong> Transfers the exact hexadecimal color from Color 1 to Color 2 or from Color 2 to Color 1 as a starting point for monochromatic or analogous variations.
-					</li>
-					<li>
-						<strong>Steps &amp; Overdrive Extrapolation:</strong> <em>Steps</em> divides the interval between Color 1 and Color 2 into <code>N</code> equidistant stops. <em>Overdrive</em> extends the linear interpolation parameter below 0 and above 1, extrapolating outer shades and tints with channel clamping, modular hue wrapping, and chroma-reduction gamut mapping. If extreme overdrive produces saturated colors that hit the gamut boundaries, duplicate clamped swatches are automatically pruned to keep the palette meaningful.
-					</li>
-					<li>
-						<strong>Interactive Multi-Pos Gradient Slider Bar:</strong> Positioned directly between the discrete swatches and continuous CSS linear-gradient preview, this thin track features circular knobs matching each swatch's position. Drag or keyboard-navigate a handle across the entire 0%–100% gradient span; handles can overtake each other. Movement recalculates the corresponding swatch color in real time, with exact endpoint colors at 0% and 100%. Double-click any handle to restore the default linear positions determined by Steps and Overdrive. The slider adjusts swatch positions and does not copy content.
-					</li>
-					<li>
-						<strong>Color 1 &amp; Color 2 Swatch Markers:</strong> A dedicated line placed directly under the gradient swatches marks the corner colors (Color 1 and Color 2) using small, monochromatic indicator text and a subtle connecting baseline, clearly distinguishing the gradient belonging to the corner colors from any outer overdrive stops and enabling one-click HEX export.
-					</li>
-					<li>
-						<span class="docu-icon-chip"><img class="icon" src="../assets/icons/arrows-rotate-solid-full.svg" alt="Gradient space" /></span>
-						<strong>Gradient Space (HSL, RGB, HSV, Oklab, Oklch):</strong> Determines the coordinate system used for linear interpolation between endpoints and updates the continuous CSS preview bar to use native CSS Color 4 gradient interpolation (<code>in oklab</code>, <code>in oklch shorter|longer hue</code>, <code>in hsl shorter|longer hue</code>). Endpoint colors are preserved without rounding loss.
-					</li>
-					<li>
-						<span class="docu-icon-chip"><img class="icon" src="../assets/icons/right-long-solid-full.svg" alt="Right" /><img class="icon" src="../assets/icons/down-long-solid-full.svg" alt="Down" /><img class="icon" src="../assets/icons/left-long-solid-full.svg" alt="Left" /><img class="icon" src="../assets/icons/up-long-solid-full.svg" alt="Up" /></span>
-						<strong>Gradient Direction:</strong> Orbits the palette layout and CSS gradient vector across all four cardinal directions (Right <code>90deg</code>, Down <code>180deg</code>, Left, and Up).
-					</li>
-					<li>
-						<span class="docu-icon-chip"><img class="icon" src="../assets/icons/down-left-and-up-right-to-center-solid-full.svg" alt="Shorter hue arc" /><img class="icon" src="../assets/icons/up-right-and-down-left-from-center-solid-full.svg" alt="Longer hue arc" /></span>
-						<strong>Hue Interpolation Way (Shorter / Longer):</strong> In cylindrical spaces (HSL, HSV, and OKLCH), <em>shorter</em> interpolates along the minor arc (<code>|ΔH| ≤ 180°</code>, CSS <code>shorter hue</code>), whereas <em>longer</em> traverses the major arc (<code>|ΔH| ≥ 180°</code>, CSS <code>longer hue</code>) across the full spectrum.
-					</li>
-					<li>
-						<span class="docu-icon-chip"><img class="icon" src="../assets/icons/eye-solid-full.svg" alt="Show contrast" /><img class="icon" src="../assets/icons/eye-slash-solid-full.svg" alt="Hide contrast" /></span>
-						<strong>Contrast Info Visibility (Show / Hide):</strong> Toggles the display of WCAG contrast ratios and compliance badges on the palette swatches, allowing a distraction-free view showing only the <code>#RRGGBB</code> hex values.
-					</li>
-					<li>
-						<strong>Text Color &amp; Back Color Contrast Modes:</strong> Test either a fixed foreground text color (Black, White, or custom Color) over your generated background swatches, or apply the generated palette to text over a fixed back surface.
-					</li>
-					<li>
-						<strong>WCAG 2.1 Contrast Ratio &amp; Badges:</strong> Computes relative luminance and contrast ratio <code>(L1 + 0.05) / (L2 + 0.05)</code> for every step, displaying real-time compliance badges: <strong>AAA</strong> (≥ 7:1), <strong>AA</strong> (≥ 4.5:1), <strong>AA+</strong> (≥ 3:1 for large text), or <strong>Fail</strong> (&lt; 3:1).
-					</li>
-					<li>
-						<strong>Clipboard &amp; File Export:</strong> Click any swatch for copy and export options, or click the continuous preview bar for the CSS <code>linear-gradient</code> and its SVG / PNG export (<a href="#swatch-export">details</a>). Copies are confirmed with a toast notification.
-					</li>
-					<li>
-						<strong>Shareable Palette URLs:</strong> Synchronizes all active colors, channel values, component value formats, interpolation settings, and contrast options into compact URL search parameters so custom palettes and gradients can be bookmarked or shared via link.
-					</li>
-					<li>
-						<span class="docu-icon-chip"><img class="icon" src="../assets/icons/folder-open-solid-full.svg" alt="Load preset" /><img class="icon" src="../assets/icons/floppy-disk-solid-full.svg" alt="Save preset" /></span>
-						<strong>Automatic Session Persistence &amp; Local User Store:</strong> Automatically retains your current workspace inputs in browser <code>localStorage</code> across page visits without cookies, and lets you save and load named palette presets on demand.
-					</li>
-				</ul>
+				<p><strong>Too vivid for the screen?</strong> Oklab and Oklch can describe colors that a normal display (and a HEX code) cannot show. SpectrumStep then lowers only the vividness until the color fits, keeping lightness and hue. The result looks as close as possible to what you chose, and its contrast ratio stays about the same.</p>
+				<p>Learn more: <a href="https://en.wikipedia.org/wiki/HSL_and_HSV">HSL and HSV</a> · <a href="https://bottosson.github.io/posts/oklab/">Oklab by Björn Ottosson</a></p>
 			</section>
 		</article>
 	</main>

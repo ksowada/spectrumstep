@@ -2201,9 +2201,11 @@ html.is-docked .cmx-modal-backdrop:not(.dock-popup) { z-index: 1200; }
 /* ════════════════════════════════════════════════════════════════
    Image color picker
    ════════════════════════════════════════════════════════════════ */
-#image-picker-btn { position: relative; margin-right: 14px; }
-#image-picker-btn.selected { border-color: var(--btn-select-color); }
-#image-picker-btn.has-image::after {
+/* the two image buttons are a pair (one per view of the image popup); the larger gap follows the second one */
+#image-picker-btn, #image-gradient-btn { position: relative; }
+#image-gradient-btn { margin-right: 14px; }
+#image-picker-btn.selected, #image-gradient-btn.selected { border-color: var(--btn-select-color); }
+#image-picker-btn.has-image::after, #image-gradient-btn.has-image::after {
 	content: '';
 	position: absolute;
 	top: 3px; right: 3px;
@@ -2247,7 +2249,13 @@ html.is-docked .cmx-modal-backdrop:not(.dock-popup) { z-index: 1200; }
 }
 /* tools and the adopted gradient controls share one wrapping row */
 .img-head-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px var(--btn-gap); min-width: 0; }
-.img-tools, .img-grad { display: contents; }
+.img-tools, .img-grad, .igr-tools { display: contents; }
+/* color chips as squares with the marker letter (1 2 T B P); the full name is in the tooltip and aria-label */
+.img-head-controls .img-chip-sq { width: var(--btn-size); min-width: var(--btn-size); padding: 0; font-weight: 700; }
+/* gradient view: the adopted gradient controls that do not change the picture are hidden */
+.image-dialog[data-view="gradient"] :is(#gradientDirection, #contrastVisibility, #main-options-btn, #main-load-btn, #main-export-btn) { display: none !important; }
+/* each view of the popup shows its own tools */
+.image-dialog[data-view="gradient"] .view-pick, .image-dialog[data-view="pick"] .view-gradient { display: none !important; }
 /* flat buttons in one row; thin vertical bars separate the groups (like the fieldset frames in the page) */
 .img-head-controls { align-items: center; }
 .img-group { display: contents; }
@@ -2262,7 +2270,7 @@ html.is-docked .cmx-modal-backdrop:not(.dock-popup) { z-index: 1200; }
 /* Steps and Overdrive: no frame, label on top of the slider; together not taller than a button.
    (the float turns the rendered legend into a normal box) */
 .img-head-controls fieldset.range-setting {
-	display: block; flex: 0 1 130px; min-width: 90px; max-width: 150px;
+	display: block; flex: 0 1 100px; min-width: 80px; max-width: 110px;
 	height: var(--btn-size); margin: 0; padding: 0;
 	border: 0; background: none; box-shadow: none; border-radius: 0;
 }
@@ -2276,12 +2284,6 @@ html.is-docked .cmx-modal-backdrop:not(.dock-popup) { z-index: 1200; }
 .img-head-right .popup-close-btn { position: static; margin: 0; flex: none; }
 .img-head-title { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; white-space: nowrap; height: var(--btn-size); margin-right: 4px; }
 .img-title { color: var(--text-bright); font-weight: 700; max-width: min(100%, 26ch); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.img-size {
-	flex: none; color: var(--text-muted); white-space: nowrap; font-variant-numeric: tabular-nums;
-	font-size: 0.72rem; font-weight: 700; line-height: 1.2; letter-spacing: 0.3px;
-	padding: 1px 5px; border: 1px solid currentColor; border-radius: 3px;   /* monochrome badge */
-}
-.img-size:empty { display: none; }
 .img-head [hidden], .image-dialog > [hidden] { display: none !important; }
 .img-chip {
 	display: inline-block;
@@ -2333,6 +2335,16 @@ html.is-docked .cmx-modal-backdrop:not(.dock-popup) { z-index: 1200; }
 .img-stage:focus-visible { outline: 2px solid var(--btn-select-color); outline-offset: -2px; }
 #img-canvas { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; display: block; }
 #img-canvas.pixelated { image-rendering: pixelated; }
+#igr-canvas { position: absolute; left: 0; top: 0; max-width: none; max-height: none; transform-origin: 0 0; display: block; }
+#igr-canvas.pixelated { image-rendering: pixelated; }
+/* gradient view: toggles show their state like the loupe button */
+.igr-tools button.selected { border-color: var(--btn-select-color); }
+.igr-tools button:disabled { opacity: 0.55; cursor: default; }
+.igr-tools .img-tool-btns > button:not(.icon-only) { padding: 0 10px; white-space: nowrap; }
+#igr-show > button, #igr-mode > button { white-space: nowrap; }
+#igr-mode > button { min-width: calc(8.7ch + 26px); justify-content: center; }   /* the same width for all three modes: the row does not jump while cycling */
+/* the Gradient / Original switch never wraps away from Start / End */
+.igr-keep-together, #igr-colors, #img-target { display: flex; flex: none; align-items: center; gap: inherit; }   /* chip groups never break apart */
 .img-checker {
 	position: absolute;
 	background: conic-gradient(#bdbdbd 25%, #e8e8e8 0 50%, #bdbdbd 0 75%, #e8e8e8 0) 0 0 / 16px 16px;
@@ -2407,9 +2419,10 @@ html.is-docked #grd-layout.is-vertical .wcag-badge { display: none; }
 @media (max-width: 700px) {
 	.img-head { gap: 4px; margin-bottom: 4px; --img-pb: 6px; }
 	.img-head-controls { gap: 4px 6px; }
-	.img-head-controls fieldset.range-setting { flex: 1 1 110px; max-width: 200px; }
-	.img-group > .btn-select, .img-tools button, .img-tools .status-btn { height: 30px; min-height: 30px; padding: 0 7px; font-size: 0.8rem; }
-	.img-tools button.icon-only { width: 30px; min-width: 30px; padding: 0; }
+	.img-head-controls fieldset.range-setting { flex: 1 1 90px; max-width: 160px; }
+	.img-group > .btn-select, .img-tools button, .img-tools .status-btn, .igr-tools button { height: 30px; min-height: 30px; padding: 0 7px; font-size: 0.8rem; }
+	.img-tools button.icon-only, .igr-tools button.icon-only, .img-head-controls .img-chip-sq { width: 30px; min-width: 30px; padding: 0; }
+	.igr-tools .img-tool-btns > button:not(.icon-only) { padding: 0 7px; }
 	.img-title { font-size: 0.8rem; }
 }
 

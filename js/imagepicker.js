@@ -1,11 +1,13 @@
 /**
  * ImagePicker – load a picture into a docked popup and click a pixel to set a color of the app.
+ * The popup has two views: 'pick' (this class) and 'gradient' (ImageGradient: the picture recolored with the
+ * gradient). Image, stage, zoom and pan, pointer input, loading and the cache are shared by both views.
  *
  * The image state lives only here and in the IndexedDB cache "spectrumstep-image".
  * It is never part of calcform_cmx_getState(): JSON export, presets, session state and URL stay free of it.
  *
  * Uses from spectrumstep.js: calcform_cmx_pick(), calcform_cmx_current(), showToast(), loadJsonFile(),
- * dockEnter() / dockLeave() / dockClosers, hideTooltip(); ButtonSelect / ButtonSwitch.
+ * dockEnter() / dockLeave() / dockClosers, hideTooltip(); ButtonSelect / ButtonSwitch; ImageGradient.
  */
 class ImagePicker {
 	constructor() {
@@ -28,6 +30,8 @@ class ImagePicker {
 		this.sample = 3;
 		this.loupeOn = true;
 		this.isOpen = false;
+		this.view = 'pick';            // 'pick' | 'gradient'
+		this.gradient = null;
 
 		// image state
 		this.bitmap = null;
@@ -54,6 +58,7 @@ class ImagePicker {
 	init() {
 		const $ = id => document.getElementById(id);
 		this.btn = $('image-picker-btn');
+		this.btns = { pick: this.btn, gradient: $('image-gradient-btn') };
 		this.modal = $('image-modal');
 		this.dialog = this.modal && this.modal.querySelector('.cmx-modal-dialog');
 		if (!this.btn || !this.modal) return;
@@ -69,7 +74,6 @@ class ImagePicker {
 		this.loupeChip = $('img-loupe-chip');
 		this.fileInput = $('img-file');
 		this.titleEl = $('img-title-main');
-		this.sizeEl = $('img-size');
 		this.zoomBtn = $('img-zoom-btn');
 		this.loupeBtn = $('img-loupe-btn');
 		this.removeBtn = $('img-remove-btn');
@@ -77,7 +81,11 @@ class ImagePicker {
 		this.lctx = this.loupeCanvas.getContext('2d');
 		this.ready = true;
 
-		this.btn.addEventListener('click', () => (this.isOpen ? this.close() : this.open()));
+		Object.keys(this.btns).forEach(v => {
+			if (this.btns[v]) this.btns[v].addEventListener('click', () => this.onViewButton(v));
+		});
+		this.gradient = new ImageGradient(this);
+		this.gradient.init();
 		$('image-modal-close').addEventListener('click', () => this.close());
 		this.modal.addEventListener('click', e => { if (e.target === this.modal) this.close(); });
 		this.removeBtn.addEventListener('click', () => this.remove());
@@ -90,11 +98,11 @@ class ImagePicker {
 		});
 
 		this.targetSelect = new ButtonSelect($('img-target'), (id, el) => { if (el) this.target = el.dataset.target; }, {
-			'img-target-c1': 'A pick sets Color 1',
-			'img-target-c2': 'A pick sets Color 2',
-			'img-target-text': 'A pick sets the custom text color for the contrast check',
-			'img-target-back': 'A pick sets the custom back color for the contrast check',
-			'img-target-page': 'A pick sets the page color'
+			'img-target-c1': '1 – Color 1: a pick sets Color 1',
+			'img-target-c2': '2 – Color 2: a pick sets Color 2',
+			'img-target-text': 'T – Text: a pick sets the custom text color for the contrast check',
+			'img-target-back': 'B – Back: a pick sets the custom back color for the contrast check',
+			'img-target-page': 'P – Page: a pick sets the page color'
 		});
 		this.targetSelect.setValue('img-target-c1', false);
 		// sample size: one cycling button (1×1 → 3×3 → 5×5) saves room in the header
@@ -136,7 +144,14 @@ class ImagePicker {
 
 	/* ───────────────────────── open / close ───────────────────────── */
 
-	open() {
+	/** each header button stands for one view: opens the popup in it, closes it, or switches to it */
+	onViewButton(view) {
+		if (!this.isOpen) this.open(view);
+		else if (this.view === view) this.close();
+		else this.setView(view);
+	}
+
+	open(view = 'pick') {
 		if (this.isOpen) return;
 		hideTooltip();
 		if (typeof closeLoadModal === 'function') closeLoadModal();
@@ -144,13 +159,60 @@ class ImagePicker {
 		if (typeof closeSwatchExport === 'function') closeSwatchExport();
 		if (typeof closeGradientExport === 'function') closeGradientExport();
 		this.isOpen = true;
+		this.view = view === 'gradient' ? 'gradient' : 'pick';
 		this.modal.classList.add('open');
-		this.btn.classList.add('selected');
-		this.btn.setAttribute('aria-pressed', 'true');
+		this.applyView();
 		dockEnter('image');
 		this.refreshMarkers();
 		this.onResize(true);
+		this.gradient.onShow();
 		(this.bitmap ? this.stage : this.drop).focus({ preventScroll: true });
+		if (this.view === 'gradient' && this.bitmap && !this.gradient.params().valid) this.gradient.toastNoRange();
+	}
+
+	/** switch the view of the open popup; image, zoom, pan and all tool states stay */
+	setView(view) {
+		if (!this.isOpen || view === this.view) return;
+		hideTooltip();
+		this.view = view;
+		this.applyView();
+		this.refreshMarkers();
+		this.render();
+		this.gradient.onShow();
+		(this.bitmap ? this.stage : this.drop).focus({ preventScroll: true });
+		if (view === 'gradient' && this.bitmap && !this.gradient.params().valid) this.gradient.toastNoRange();
+	}
+
+	/** what the view decides: title (no image), stage label, tool group, canvas, markers, header buttons */
+	applyView() {
+		this.dialog.dataset.view = this.view;
+		this.refreshViewButtons();
+		if (!this.bitmap) this.titleEl.textContent = this.view === 'gradient' ? 'Apply the gradient to an image' : 'Pick colors from an image';
+		this.refreshStageLabel();
+		this.refreshCanvases();
+	}
+
+	refreshViewButtons() {
+		Object.keys(this.btns).forEach(v => {
+			const b = this.btns[v];
+			if (!b) return;
+			const on = this.isOpen && this.view === v;
+			b.classList.toggle('selected', on);
+			b.setAttribute('aria-pressed', String(on));
+		});
+	}
+
+	refreshStageLabel() {
+		this.stage.setAttribute('aria-label', this.view === 'gradient'
+			? 'Image recolored with the gradient. Click a pixel to set ' + (this.gradient.end === 'start' ? 'Start' : 'End')
+			: 'Image. Click a pixel to pick its color');
+	}
+
+	/** gradient view: the recolored picture instead of the original, except while "original" is on */
+	refreshCanvases() {
+		const g = this.view === 'gradient' && !this.gradient.original;
+		this.canvas.style.visibility = g ? 'hidden' : '';
+		this.gradient.canvas.style.visibility = g ? '' : 'hidden';
 	}
 
 	/** hide the popup without touching the state (also used by the dock when the other popup opens) */
@@ -159,8 +221,7 @@ class ImagePicker {
 		this.isOpen = false;
 		this.endGesture();
 		this.modal.classList.remove('open');
-		this.btn.classList.remove('selected');
-		this.btn.setAttribute('aria-pressed', 'false');
+		this.refreshViewButtons();
 		this.hideLoupe();
 		dockLeave('image');
 	}
@@ -168,8 +229,9 @@ class ImagePicker {
 	close() {
 		if (!this.isOpen) return;
 		hideTooltip();
+		const btn = this.btns[this.view] || this.btn;
 		this.hide();
-		this.btn.focus({ preventScroll: true });
+		btn.focus({ preventScroll: true });
 	}
 
 	/* ───────────────────────── loading ───────────────────────── */
@@ -230,13 +292,13 @@ class ImagePicker {
 			return false;
 		}
 		if (token !== this.token) { res.bitmap.close(); return false; }
-		this.setImage(res, file, title || file.name || 'Image', {});
+		this.setImage(res, file, title || file.name || 'Image', {}, null);
 		this.persist();
 		if (open) this.open();
 		return true;
 	}
 
-	setImage(res, blob, title, markers) {
+	setImage(res, blob, title, markers, range) {
 		this.release();
 		this.bitmap = res.bitmap;
 		this.w = res.bitmap.width; this.h = res.bitmap.height;
@@ -250,6 +312,7 @@ class ImagePicker {
 		this.ctx.drawImage(this.bitmap, 0, 0);
 		this.canvas.width = this.w; this.canvas.height = this.h;
 		this.canvas.getContext('2d').drawImage(this.bitmap, 0, 0);
+		this.gradient.setImage(range);
 		this.fitMode = true;
 		this.setUiState();
 		this.onResize(true);
@@ -264,6 +327,7 @@ class ImagePicker {
 		this.canvas.width = 0; this.canvas.height = 0;
 		this.blob = null;
 		this.markers = {};
+		if (this.gradient) this.gradient.release();
 		this.markerLayer.replaceChildren();
 		this.hideLoupe();
 	}
@@ -283,18 +347,18 @@ class ImagePicker {
 	setUiState() {
 		const has = !!this.bitmap;
 		this.tools.hidden = !has;
+		this.gradient.tools.hidden = !has;
 		this.removeBtn.hidden = !has;
 		this.stage.hidden = !has;
 		this.drop.hidden = has;
-		this.sizeEl.textContent = has ? this.origW + ' × ' + this.origH : '';
 		if (has) {
 			this.titleEl.textContent = ImagePicker.middleTruncate(this.title, 24);
-			this.titleEl.dataset.tooltip = this.title;
+			this.titleEl.dataset.tooltip = this.title + ' · ' + this.origW + ' × ' + this.origH + ' px';   // the size lives in the tooltip: saves room in the header
 		} else {
-			this.titleEl.textContent = 'Pick colors from an image';
+			this.titleEl.textContent = this.view === 'gradient' ? 'Apply the gradient to an image' : 'Pick colors from an image';
 			delete this.titleEl.dataset.tooltip;
 		}
-		this.btn.classList.toggle('has-image', has);
+		Object.values(this.btns).forEach(b => { if (b) b.classList.toggle('has-image', has); });
 		this.refreshChips();
 	}
 
@@ -376,6 +440,7 @@ class ImagePicker {
 		const label = this.fitMode ? 'Fit image (now: whole image)' : 'Fit image (now: zoom ' + Math.round(s * 100) + '%)';
 		this.zoomBtn.setAttribute('aria-label', label);
 		this.zoomBtn.dataset.tooltip = label + '. Wheel or pinch zooms, keys + − 0';
+		this.gradient.place(this.tx, this.ty, s);
 		this.placeMarkers();
 	}
 
@@ -417,6 +482,7 @@ class ImagePicker {
 		if (!p) return;
 		const hex = this.sampleAt(p.x, p.y);
 		if (!hex) return;   // transparent: ignored
+		if (this.view === 'gradient') { this.gradient.pickAt(p.x, p.y, hex); return; }
 		const t = this.target;
 		this.markers[t] = { x: p.x, y: p.y, hex };
 		calcform_cmx_pick(t, hex);
@@ -630,15 +696,21 @@ class ImagePicker {
 		});
 		this.refreshChips();
 		if (this.bitmap) {
-			this.markerLayer.replaceChildren(...Object.keys(this.markers).map(t => {
+			// the marker layer shows the markers of the shown view only
+			const list = this.view === 'gradient'
+				? this.gradient.markers()
+				: Object.keys(this.markers).map(t => ({ key: t, x: this.markers[t].x, y: this.markers[t].y, mark: this.TARGETS[t].mark }));
+			this.markerLayer.replaceChildren(...list.map(mk => {
 				const m = document.createElement('div');
 				m.className = 'img-marker';
-				m.dataset.t = t;
+				m.dataset.t = mk.key;
+				m.dataset.x = mk.x;
+				m.dataset.y = mk.y;
 				const ring = document.createElement('span');
 				ring.className = 'img-marker-ring';
 				const lab = document.createElement('span');
 				lab.className = 'img-marker-label';
-				lab.textContent = this.TARGETS[t].mark;
+				lab.textContent = mk.mark;
 				m.append(ring, lab);
 				return m;
 			}));
@@ -649,9 +721,8 @@ class ImagePicker {
 
 	placeMarkers() {
 		this.markerLayer.childNodes.forEach(m => {
-			const mk = this.markers[m.dataset.t];
-			if (!mk) return;
-			m.style.transform = 'translate(' + (this.tx + (mk.x + 0.5) * this.scale) + 'px,' + (this.ty + (mk.y + 0.5) * this.scale) + 'px)';
+			const x = +m.dataset.x, y = +m.dataset.y;
+			m.style.transform = 'translate(' + (this.tx + (x + 0.5) * this.scale) + 'px,' + (this.ty + (y + 0.5) * this.scale) + 'px)';
 		});
 	}
 
@@ -666,6 +737,12 @@ class ImagePicker {
 			btn.style.background = color || '';
 			btn.style.color = color ? (getThemeForColor(color) === 'light' ? '#000000' : '#ffffff') : '';
 		});
+		this.gradient.refreshChips();
+	}
+
+	/** called at the end of calcform_cmx_dyna(): the gradient view follows the gradient */
+	gradientChanged() {
+		if (this.ready) this.gradient.gradientChanged();
 	}
 
 	/* ───────────────────────── global drop and paste ───────────────────────── */
@@ -751,7 +828,7 @@ class ImagePicker {
 	}
 	persist() {
 		if (!this.blob) return;
-		const rec = { blob: this.blob, title: this.title, markers: JSON.parse(JSON.stringify(this.markers)) };
+		const rec = { blob: this.blob, title: this.title, markers: JSON.parse(JSON.stringify(this.markers)), range: this.gradient.getRange() };
 		this.idb('readwrite', s => s.put(rec, 'current'));
 	}
 	deleteRecord() { this.idb('readwrite', s => s.delete('current')); }
@@ -764,7 +841,7 @@ class ImagePicker {
 		try {
 			const res = await this.decode(rec.blob);
 			if (token !== this.token) { res.bitmap.close(); return; }
-			this.setImage(res, rec.blob, String(rec.title || 'Image'), rec.markers && typeof rec.markers === 'object' ? rec.markers : {});
+			this.setImage(res, rec.blob, String(rec.title || 'Image'), rec.markers && typeof rec.markers === 'object' ? rec.markers : {}, rec.range);
 			this.refreshMarkers();
 		} catch (e) { /* unreadable cache entry: ignore */ }
 	}

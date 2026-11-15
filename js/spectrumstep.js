@@ -1045,7 +1045,26 @@ function calcform_cmx_dyna(textColor, backColor) {
 		span.style.backgroundImage = gradientText;
 	});
 	calcform_cmx_syncState();
-	if (imagePicker) imagePicker.refreshMarkers();
+	if (imagePicker) { imagePicker.refreshMarkers(); imagePicker.gradientChanged(); }
+}
+
+/** the colors of the gradient as displayed (overdrive included), in the order Color 1 end → Color 2 end,
+ *  whatever the gradient direction. Steps 2–16: the swatches (smooth: false); Steps ∞: 256 colors (smooth: true) */
+function calcform_cmx_gradientColors() {
+	const dir = gradientDirectionSwitch.value;
+	if (steps.get() < STEPS_INFINITE) {
+		const colors = currentSwatches.slice();
+		if (dir === 'left' || dir === 'up') colors.reverse();
+		return { colors, smooth: false };
+	}
+	const a = Math.min(currentRelRange.relStart, currentRelRange.relEnd);
+	const b = Math.max(currentRelRange.relStart, currentRelRange.relEnd);
+	const mode = gradientSwitch.value, way = gradientWaySwitch.value;
+	const colors = [];
+	for (let i = 0; i < 256; i++) {
+		colors.push(getColorAtRel(a + (i / 255) * (b - a), mode, hsl[0], colMode[0], hsl[1], colMode[1], way, rgbh[0], rgbh[1]));
+	}
+	return { colors, smooth: true };
 }
 
 function handleGradientSliderMove({ index, pos, point, points }) {
@@ -1820,6 +1839,9 @@ function calcform_cmx_docsInit() {
 	document.getElementById('image-picker-btn')?.addEventListener('click', () => {
 		window.location.href = '../' + calcform_cmx_lastSearch() + '#image';
 	});
+	document.getElementById('image-gradient-btn')?.addEventListener('click', () => {
+		window.location.href = '../' + calcform_cmx_lastSearch() + '#image-gradient';
+	});
 	calcform_cmx_docsBackLinks();
 	// where the text scrolls inside <main> (see CSS), give it the focus so the keyboard scrolls it
 	const main = document.querySelector('main');
@@ -1952,10 +1974,11 @@ document.addEventListener('DOMContentLoaded', function () {
 	cmxStateReady = true;
 	calcform_cmx_syncState();
 	initTooltips();
-	// Docs → pipette button: arrive with the image picker open
-	if (window.location.hash === '#image') {
+	// Docs → pipette / image button: arrive with the image popup open in that view
+	if (window.location.hash === '#image' || window.location.hash === '#image-gradient') {
+		const view = window.location.hash === '#image-gradient' ? 'gradient' : 'pick';
 		window.history.replaceState(null, '', window.location.pathname + window.location.search);
-		imagePicker.open();
+		imagePicker.open(view);
 	}
 	window.addEventListener('popstate', function () {
 		const popState = calcform_cmx_getUrlState();
