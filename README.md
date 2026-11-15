@@ -66,14 +66,16 @@ Available scripts:
   - while the popup (or the gradient options popup) is open, the header and the gradient are docked at the top and the bottom / right edge, so every pick is visible live
   - the Gradient block, Steps and Overdrive move into the popup header while it is open (they wrap on narrow screens); the popup takes the page color, also a custom back color; a click on a free spot of the header closes it
   - compact popup header: target and color chips as squares `1` `2` `T` `B` `P` (the marker letters), image size in the title tooltip, narrow Steps / Overdrive sliders; the gradient view leaves out the adopted controls that do not change the picture (direction, contrast info, options, load, export)
-  - the image is cached in this browser (IndexedDB `spectrumstep-image`) and survives reloads and the way to Docs and back; it is never part of JSON export, presets, session state or URL
+  - image library: the file name in the popup header opens a dropdown with the images loaded last (preview, name, size), the same list in both views; up to 20 images, the oldest used ones are removed automatically; the same image (SHA-256 of the file) is stored only once; remove one image or all, `Add image…` opens the file dialog
+  - an open image popup and its view (pick or gradient) come back after a reload of the tab and on the way back from Docs (sessionStorage `spectrumstep-image-popup`, per tab; a new tab starts with the popup closed); the tool settings of both views come back too: target, sample size, loupe, mode, `Start` / `End` selection, `Lightness` / `Grey` per mode and `Gradient` / `Original` (sessionStorage `spectrumstep-image-settings`); zoom and pan start fitted
+  - stored per image: the file as loaded, a WebP preview, markers and the picked Start / End; IndexedDB `spectrumstep-image` (version 2) with the stores `library` (records with preview) and `blobs` (files); the image shown last comes back after a reload and the way to Docs and back; the library is never part of JSON export, presets, session state or URL
 - image gradient (image button next to the eye dropper): the loaded picture recolored with the current gradient (gradient map); a second view of the image popup, the two header buttons switch between the views and keep image, zoom and pan
   - modes (one cycling button) `Brightness` (OKLab L), `Hue` (hue arc from Start to End) and `Colors` (projection onto the line Start → End in the a/b plane)
   - Start / End per mode: automatic from the image (percentiles 2 / 98 on a 160 px copy; hue seam in the widest empty part of the hue circle; main axis of the a/b color cloud) or picked with a click; markers `S` `E`, swap, `Auto`
   - `Lightness` = keep lightness (pixel keeps its L, takes a/b of the gradient color) and `Grey` = keep grey (almost colorless pixels stay), defaults per mode
   - Steps give bands in exactly the swatch colors, ∞ a smooth result; overdrive included, direction ignored; Color 1 / Color 2 chips in the popup change the colors live
   - preview with at most 2 megapixels drawn via a color table (gradient position × lightness), PNG download in the full decoded size, transparency kept; switch `Gradient` / `Original` left of Start to see the real colors while picking
-  - the picked Start / End are stored with the image (field `range`); view, mode and toggles are kept in memory only
+  - the picked Start / End are stored per image of the library (field `range`); view, mode and toggles are kept per tab and survive a reload (sessionStorage)
 
 ## UI
 - icon: make icons light in dark theme

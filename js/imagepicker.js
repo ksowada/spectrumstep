@@ -1,13 +1,14 @@
 /**
  * ImagePicker – load a picture into a docked popup and click a pixel to set a color of the app.
  * The popup has two views: 'pick' (this class) and 'gradient' (ImageGradient: the picture recolored with the
- * gradient). Image, stage, zoom and pan, pointer input, loading and the cache are shared by both views.
+ * gradient). Image, stage, zoom and pan, pointer input and loading are shared by both views.
+ * ImageLibrary keeps the images loaded last in IndexedDB and runs the dropdown at the file name.
  *
- * The image state lives only here and in the IndexedDB cache "spectrumstep-image".
- * It is never part of calcform_cmx_getState(): JSON export, presets, session state and URL stay free of it.
+ * The image state lives only here and in the library. It is never part of calcform_cmx_getState():
+ * JSON export, presets, session state and URL stay free of it.
  *
  * Uses from spectrumstep.js: calcform_cmx_pick(), calcform_cmx_current(), showToast(), loadJsonFile(),
- * dockEnter() / dockLeave() / dockClosers, hideTooltip(); ButtonSelect / ButtonSwitch; ImageGradient.
+ * dockEnter() / dockLeave() / dockClosers, hideTooltip(); ButtonSelect / ButtonSwitch; ImageGradient; ImageLibrary.
  */
 class ImagePicker {
 	constructor() {
@@ -23,15 +24,17 @@ class ImagePicker {
 		this.ZOOM_MAX = 32;
 		this.LOUPE_CELLS = 11;
 		this.LOUPE_CELL_PX = 11;
-		this.DB_NAME = 'spectrumstep-image';
+		this.POPUP_KEY = 'spectrumstep-image-popup';   // sessionStorage: open view of the popup, survives a reload of this tab
+		this.SETTINGS_KEY = 'spectrumstep-image-settings';   // sessionStorage: tool settings of both views, per tab
 
-		// kept in memory only
+		// settings of the popup, kept per tab in sessionStorage (SETTINGS_KEY)
 		this.target = 'c1';
 		this.sample = 3;
 		this.loupeOn = true;
 		this.isOpen = false;
 		this.view = 'pick';            // 'pick' | 'gradient'
 		this.gradient = null;
+		this.lib = null;
 
 		// image state
 		this.bitmap = null;
@@ -42,6 +45,7 @@ class ImagePicker {
 		this.title = '';
 		this.blob = null;
 		this.markers = {};             // target -> { x, y, hex }
+		this.entryId = null;           // library id of the shown image; null when it could not be stored
 		this.token = 0;                // guards against overlapping loads
 
 		// view
@@ -50,7 +54,6 @@ class ImagePicker {
 		this.ptrs = new Map();
 		this.gesture = null;
 		this.dragDepth = 0;
-		this.dbPromise = null;
 	}
 
 	/* ───────────────────────── setup ───────────────────────── */
@@ -91,13 +94,11 @@ class ImagePicker {
 		this.removeBtn.addEventListener('click', () => this.remove());
 		this.zoomBtn.addEventListener('click', () => this.fit());
 		this.loupeBtn.addEventListener('click', () => {
-			this.loupeOn = !this.loupeOn;
-			this.loupeBtn.classList.toggle('selected', this.loupeOn);
-			this.loupeBtn.setAttribute('aria-pressed', String(this.loupeOn));
-			if (!this.loupeOn) this.hideLoupe();
+			this.setLoupe(!this.loupeOn);
+			this.saveSettings();
 		});
 
-		this.targetSelect = new ButtonSelect($('img-target'), (id, el) => { if (el) this.target = el.dataset.target; }, {
+		this.targetSelect = new ButtonSelect($('img-target'), (id, el) => { if (el) { this.target = el.dataset.target; this.saveSettings(); } }, {
 			'img-target-c1': '1 – Color 1: a pick sets Color 1',
 			'img-target-c2': '2 – Color 2: a pick sets Color 2',
 			'img-target-text': 'T – Text: a pick sets the custom text color for the contrast check',
@@ -110,6 +111,7 @@ class ImagePicker {
 		this.sampleSwitch = new ButtonSwitch($('img-sample'), sizes, undefined, null, (text, idx) => {
 			this.sample = [1, 3, 5][idx];
 			this.refreshLoupe();
+			this.saveSettings();
 		}, {
 			tooltips: [
 				'Sample size 1×1: the single pixel under the pointer. Click for 3×3',
@@ -118,6 +120,7 @@ class ImagePicker {
 			]
 		});
 		this.sampleSwitch.setValue('3×3', true);
+		this.applySettings(this.loadSettings());   // after a reload of this tab: the settings of both views as they were
 
 		// drop area
 		const openFiles = () => this.fileInput.click();
@@ -138,6 +141,8 @@ class ImagePicker {
 		if (typeof ResizeObserver === 'function') {
 			new ResizeObserver(() => this.onResize()).observe(this.stage);
 		}
+		this.lib = new ImageLibrary(this);
+		this.lib.init();
 		this.setUiState();
 		this.restore();
 	}
@@ -163,6 +168,7 @@ class ImagePicker {
 		this.modal.classList.add('open');
 		this.applyView();
 		dockEnter('image');
+		this.saveOpenState();
 		this.refreshMarkers();
 		this.onResize(true);
 		this.gradient.onShow();
@@ -173,8 +179,10 @@ class ImagePicker {
 	/** switch the view of the open popup; image, zoom, pan and all tool states stay */
 	setView(view) {
 		if (!this.isOpen || view === this.view) return;
+		this.lib.close(false);
 		hideTooltip();
 		this.view = view;
+		this.saveOpenState();
 		this.applyView();
 		this.refreshMarkers();
 		this.render();
@@ -190,6 +198,47 @@ class ImagePicker {
 		if (!this.bitmap) this.titleEl.textContent = this.view === 'gradient' ? 'Apply the gradient to an image' : 'Pick colors from an image';
 		this.refreshStageLabel();
 		this.refreshCanvases();
+	}
+
+	setLoupe(on) {
+		this.loupeOn = on;
+		this.loupeBtn.classList.toggle('selected', on);
+		this.loupeBtn.setAttribute('aria-pressed', String(on));
+		if (!on) this.hideLoupe();
+	}
+
+	/** tool settings of both views (never the image, zoom or pan); per tab, they survive a reload */
+	saveSettings() {
+		if (!this.ready || this.applying) return;
+		const s = { target: this.target, sample: this.sample, loupe: this.loupeOn, gradient: this.gradient.getSettings() };
+		try { sessionStorage.setItem(this.SETTINGS_KEY, JSON.stringify(s)); } catch (e) { /* storage unavailable: defaults after a reload */ }
+	}
+	loadSettings() {
+		try { return JSON.parse(sessionStorage.getItem(this.SETTINGS_KEY) || 'null'); } catch (e) { return null; }
+	}
+	/** silently, every value checked: an unknown or broken entry keeps its default */
+	applySettings(s) {
+		if (!s || typeof s !== 'object') return;
+		this.applying = true;
+		if (this.TARGETS[s.target]) { this.target = s.target; this.targetSelect.setValue('img-target-' + s.target, false); }
+		if ([1, 3, 5].includes(s.sample)) { this.sample = s.sample; this.sampleSwitch.setValue(s.sample + '×' + s.sample, true); }
+		if (typeof s.loupe === 'boolean') this.setLoupe(s.loupe);
+		this.gradient.applySettings(s.gradient);
+		this.applying = false;
+	}
+
+	/** the open view ('pick' | 'gradient') or nothing, per tab: after a reload the popup comes back as it was */
+	saveOpenState() {
+		try {
+			if (this.isOpen) sessionStorage.setItem(this.POPUP_KEY, this.view);
+			else sessionStorage.removeItem(this.POPUP_KEY);
+		} catch (e) { /* storage unavailable: the popup starts closed */ }
+	}
+	savedView() {
+		try {
+			const v = sessionStorage.getItem(this.POPUP_KEY);
+			return v === 'pick' || v === 'gradient' ? v : null;
+		} catch (e) { return null; }
 	}
 
 	refreshViewButtons() {
@@ -218,9 +267,11 @@ class ImagePicker {
 	/** hide the popup without touching the state (also used by the dock when the other popup opens) */
 	hide() {
 		if (!this.isOpen) return;
+		this.lib.close(false);
 		this.isOpen = false;
 		this.endGesture();
 		this.modal.classList.remove('open');
+		this.saveOpenState();
 		this.refreshViewButtons();
 		this.hideLoupe();
 		dockLeave('image');
@@ -281,9 +332,12 @@ class ImagePicker {
 		});
 	}
 
-	/** replaces a loaded image without asking; a file that cannot be decoded keeps the old one */
-	async loadFile(file, { open = true, title } = {}) {
+	/** replaces a loaded image without asking; a file that cannot be decoded keeps the old one.
+	 *  The same image (same hash) comes back from the library with its markers and range, a new one is added */
+	async loadFile(file, { open = true, pasted = false } = {}) {
 		const token = ++this.token;
+		this.lib.close(false);
+		const hashP = ImageLibrary.hash(file);
 		let res;
 		try {
 			res = await this.decode(file);
@@ -291,10 +345,82 @@ class ImagePicker {
 			showToast('Could not read image: ' + (file.name || 'image'));
 			return false;
 		}
-		if (token !== this.token) { res.bitmap.close(); return false; }
-		this.setImage(res, file, title || file.name || 'Image', {}, null);
-		this.persist();
+		const hash = await hashP;
+		const stale = () => { if (token === this.token) return false; res.bitmap.close(); return true; };
+		if (stale()) return false;
+		const type = file.type || '';
+		let title = pasted ? '' : (file.name || 'Image');
+		let entry = null;
+		if (await this.lib.db()) {
+			if (pasted) title = await this.lib.pastedTitle(type);
+			entry = await this.lib.findSame({ hash, title, bytes: file.size, type });
+		}
+		if (!title) title = 'Pasted image';
+		const now = Date.now();
+		if (entry) {
+			const fields = { used: now };
+			if (entry.pasted && !pasted) { fields.title = title; fields.pasted = false; }   // a real file name replaces a generated one
+			else title = String(entry.title || title);
+			if (!entry.hash && hash) fields.hash = hash;
+			await this.completeEntry(entry, res, fields);
+			if (stale()) return false;
+			this.entryId = entry.id;
+			this.setImage(res, file, title, entry.markers || {}, entry.range);
+			this.lib.update(entry.id, fields);
+			if (open) this.open();
+			return true;
+		}
+		const thumb = this.lib.available ? await this.lib.makeThumb(res.bitmap) : null;
+		if (stale()) return false;
+		this.entryId = null;
+		this.setImage(res, file, title, {}, null);
 		if (open) this.open();
+		if (this.lib.available) {
+			const id = await this.lib.add({
+				title, pasted, hash, bytes: file.size, type, w: res.origW, h: res.origH, added: now, used: now, thumb,
+				markers: JSON.parse(JSON.stringify(this.markers)), range: this.gradient.getRange()
+			}, file);
+			if (id != null && token === this.token) { this.entryId = id; this.persist(); this.setUiState(); }
+		}
+		return true;
+	}
+
+	/** an entry stored by an older version: preview, original size (and hash) are completed when it is loaded */
+	async completeEntry(entry, res, fields) {
+		if (!(entry.thumb instanceof Blob)) {
+			const thumb = await this.lib.makeThumb(res.bitmap);
+			if (thumb) fields.thumb = thumb;
+		}
+		if (!entry.w || !entry.h) { fields.w = res.origW; fields.h = res.origH; }
+	}
+
+	/** show a library entry: true when shown, false when it could not be read (the entry is deleted),
+	 *  null when another load came in between */
+	async choose(id, { setUsed = true, focus = true } = {}) {
+		const token = ++this.token;
+		const rec = await this.lib.get(id);
+		const blob = rec ? await this.lib.getBlob(id) : null;
+		if (token !== this.token) return null;
+		let res = null;
+		if (rec && blob instanceof Blob) { try { res = await this.decode(blob); } catch (e) { res = null; } }
+		if (token !== this.token) { if (res) res.bitmap.close(); return null; }
+		if (!res) {
+			showToast('Could not read image: ' + (rec ? rec.title : 'image'));
+			await this.lib.remove(id);
+			return false;
+		}
+		const fields = setUsed ? { used: Date.now() } : {};
+		await this.completeEntry(rec, res, fields);
+		if (!rec.hash) { const h = await ImageLibrary.hash(blob); if (h) fields.hash = h; }
+		if (token !== this.token) { res.bitmap.close(); return null; }
+		this.entryId = id;
+		this.setImage(res, blob, String(rec.title || 'Image'), rec.markers && typeof rec.markers === 'object' ? rec.markers : {}, rec.range);
+		this.refreshMarkers();
+		if (Object.keys(fields).length) this.lib.update(id, fields);
+		if (this.isOpen) {
+			if (focus) this.stage.focus({ preventScroll: true });
+			if (this.view === 'gradient' && !this.gradient.params().valid) this.gradient.toastNoRange();
+		}
 		return true;
 	}
 
@@ -332,15 +458,45 @@ class ImagePicker {
 		this.hideLoupe();
 	}
 
-	remove() {
+	/** state "no image" */
+	clearImage() {
 		this.token++;
 		this.release();
 		this.w = this.h = this.origW = this.origH = 0;
 		this.title = '';
+		this.entryId = null;
 		this.setUiState();
-		this.deleteRecord();
+	}
+
+	/** header button: remove the shown image from the library, the next recent image is shown */
+	remove() {
 		hideTooltip();
-		this.drop.focus({ preventScroll: true });
+		this.removeEntry(this.entryId);
+	}
+
+	/** delete one entry (only the copy in this browser, never asks); if it was the shown image, the entry with
+	 *  the newest used is shown instead, without another entry the state "no image" */
+	async removeEntry(id, { keepDropdown = false } = {}) {
+		const wasShown = id == null || id === this.entryId;
+		if (id != null) await this.lib.remove(id);
+		if (!wasShown) return;
+		let t0 = ++this.token;
+		for (const r of await this.lib.list()) {
+			if (this.token !== t0) return;   // an image was loaded meanwhile
+			const ok = await this.choose(r.id, { setUsed: false, focus: !keepDropdown });
+			if (ok !== false) return;   // shown, or another load came in between
+			t0 = this.token;
+		}
+		this.clearImage();
+		if (this.isOpen) this.drop.focus({ preventScroll: true });
+	}
+
+	/** "Remove all": every entry and file */
+	async removeAll(n) {
+		this.clearImage();
+		await this.lib.clear();
+		if (this.isOpen) this.drop.focus({ preventScroll: true });
+		showToast('✓ Removed ' + n + (n === 1 ? ' image' : ' images'));
 	}
 
 	/** switch between the states "no image" and "image loaded" */
@@ -351,12 +507,18 @@ class ImagePicker {
 		this.removeBtn.hidden = !has;
 		this.stage.hidden = !has;
 		this.drop.hidden = has;
+		this.lib.refreshButton(has);
+		const libBtn = this.lib.btn;
+		delete this.titleEl.dataset.tooltip;
+		if (libBtn) delete libBtn.dataset.tooltip;
 		if (has) {
 			this.titleEl.textContent = ImagePicker.middleTruncate(this.title, 24);
-			this.titleEl.dataset.tooltip = this.title + ' · ' + this.origW + ' × ' + this.origH + ' px';   // the size lives in the tooltip: saves room in the header
+			// the size lives in the tooltip: saves room in the header
+			const tip = this.title + ' · ' + this.origW + ' × ' + this.origH + ' px' + (this.blob ? ' · ' + ImageLibrary.formatBytes(this.blob.size) : '');
+			if (libBtn && !libBtn.disabled) libBtn.dataset.tooltip = tip + '. Click for the recent images';
+			else this.titleEl.dataset.tooltip = tip;
 		} else {
 			this.titleEl.textContent = this.view === 'gradient' ? 'Apply the gradient to an image' : 'Pick colors from an image';
-			delete this.titleEl.dataset.tooltip;
 		}
 		Object.values(this.btns).forEach(b => { if (b) b.classList.toggle('has-image', has); });
 		this.refreshChips();
@@ -631,7 +793,7 @@ class ImagePicker {
 	refreshLoupe() { if (this.loupePos && !this.loupeEl.hidden) this.updateLoupe(this.loupePos.x, this.loupePos.y, this.loupePos.touch); }
 
 	updateLoupe(px, py, touch) {
-		if (!this.loupeOn || !this.bitmap) { this.loupeEl.hidden = true; return; }
+		if (!this.loupeOn || !this.bitmap || this.lib.isOpen) { this.loupeEl.hidden = true; return; }   // hidden while the dropdown is open
 		const pix = this.pixelAt(px, py);
 		if (!pix) { this.loupeEl.hidden = true; return; }
 		this.loupePos = { x: px, y: py, touch };
@@ -675,7 +837,12 @@ class ImagePicker {
 		if (!this.isOpen) return;
 		// an options / export / load / swatch popup on top of this one takes the keys
 		if (document.querySelector('.cmx-modal-backdrop.open:not(#image-modal)')) return;
-		if (e.key === 'Escape') { this.close(); return; }
+		if (e.key === 'Escape') {
+			if (this.lib.isOpen) { e.preventDefault(); e.stopPropagation(); this.lib.close(true); return; }   // the dropdown first
+			this.close();
+			return;
+		}
+		if (this.lib.isOpen) return;
 		if (!this.bitmap || e.ctrlKey || e.metaKey || e.altKey) return;
 		const t = e.target;
 		if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
@@ -782,7 +949,7 @@ class ImagePicker {
 					if (!f) continue;
 					e.preventDefault();
 					const generic = !f.name || /^image\.(png|jpe?g|gif|webp)$/i.test(f.name);
-					this.loadFile(f, { open: true, title: generic ? 'Pasted image' : f.name });
+					this.loadFile(f, { open: true, pasted: generic });
 					return;
 				}
 			}
@@ -797,52 +964,26 @@ class ImagePicker {
 		else showToast('Unsupported file: ' + file.name);
 	}
 
-	/* ───────────────────────── IndexedDB cache ───────────────────────── */
+	/* ───────────────────────── library ───────────────────────── */
 
-	db() {
-		if (!this.dbPromise) {
-			this.dbPromise = new Promise(resolve => {
-				try {
-					if (!window.indexedDB) { resolve(null); return; }
-					const rq = indexedDB.open(this.DB_NAME, 1);
-					rq.onupgradeneeded = () => rq.result.createObjectStore('image');
-					rq.onsuccess = () => resolve(rq.result);
-					rq.onerror = () => resolve(null);
-					rq.onblocked = () => resolve(null);
-				} catch (e) { resolve(null); }
-			});
-		}
-		return this.dbPromise;
-	}
-	async idb(mode, fn) {
-		try {
-			const db = await this.db();
-			if (!db) return undefined;
-			return await new Promise(resolve => {
-				const t = db.transaction('image', mode);
-				const rq = fn(t.objectStore('image'));
-				t.oncomplete = () => resolve(rq ? rq.result : undefined);
-				t.onerror = t.onabort = () => resolve(undefined);
-			});
-		} catch (e) { return undefined; }   // no cache, no error message
-	}
+	/** markers and range of the shown image into its library record (nothing when it is not stored or gone) */
 	persist() {
-		if (!this.blob) return;
-		const rec = { blob: this.blob, title: this.title, markers: JSON.parse(JSON.stringify(this.markers)), range: this.gradient.getRange() };
-		this.idb('readwrite', s => s.put(rec, 'current'));
+		if (this.entryId == null || !this.bitmap) return;
+		this.lib.update(this.entryId, { markers: JSON.parse(JSON.stringify(this.markers)), range: this.gradient.getRange() });
 	}
-	deleteRecord() { this.idb('readwrite', s => s.delete('current')); }
 
-	/** at app start: bring the cached image back without opening the popup */
+	/** at app start: the entry with the newest used comes back without opening the popup (used stays) */
 	async restore() {
-		const rec = await this.idb('readonly', s => s.get('current'));
-		if (!rec || !(rec.blob instanceof Blob) || this.bitmap) return;
-		const token = ++this.token;
-		try {
-			const res = await this.decode(rec.blob);
-			if (token !== this.token) { res.bitmap.close(); return; }
-			this.setImage(res, rec.blob, String(rec.title || 'Image'), rec.markers && typeof rec.markers === 'object' ? rec.markers : {}, rec.range);
-			this.refreshMarkers();
-		} catch (e) { /* unreadable cache entry: ignore */ }
+		let t0 = this.token;
+		const list = await this.lib.list();
+		this.setUiState();
+		for (const r of list) {
+			if (this.bitmap || this.token !== t0) return;   // an image was loaded meanwhile
+			// popup reopened after a reload: the focus moves from the drop area to the restored image
+			const ae = document.activeElement;
+			const ok = await this.choose(r.id, { setUsed: false, focus: this.isOpen && (ae === this.drop || ae === document.body) });
+			if (ok !== false) return;
+			t0 = this.token;
+		}
 	}
 }

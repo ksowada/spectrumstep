@@ -1979,6 +1979,9 @@ document.addEventListener('DOMContentLoaded', function () {
 		const view = window.location.hash === '#image-gradient' ? 'gradient' : 'pick';
 		window.history.replaceState(null, '', window.location.pathname + window.location.search);
 		imagePicker.open(view);
+	} else if (imagePicker.savedView()) {
+		// reload (or back from Docs) in this tab: the image popup comes back in the view it was open in
+		imagePicker.open(imagePicker.savedView());
 	}
 	window.addEventListener('popstate', function () {
 		const popState = calcform_cmx_getUrlState();

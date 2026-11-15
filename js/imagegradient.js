@@ -8,8 +8,9 @@
  * Every pixel gets a position t (0 = Color 1 end, 1 = Color 2 end of the gradient as displayed, overdrive
  * included) by its brightness, its hue or its color, and takes the gradient color at t. All math runs in OKLab.
  *
- * Nothing of this view is part of calcform_cmx_getState(); only the picked Start / End per mode are stored
- * with the image in IndexedDB (field "range").
+ * Nothing of this view is part of calcform_cmx_getState(); the picked Start / End per mode are stored
+ * per image in the library (field "range"), mode, selected end and toggles per tab in sessionStorage
+ * (ImagePicker.saveSettings()).
  *
  * Uses from spectrumstep.js: calcform_cmx_gradientColors(), calcform_cmx_pick(), calcform_cmx_current(),
  * showToast(), triggerDownload(), getThemeForColor(), hideTooltip(); from calcs.js: rgbToOklab(), oklabToRgb(),
@@ -26,7 +27,7 @@ class ImageGradient {
 		this.C_COLOR = 0.03;           // below this chroma a pixel has no usable hue
 		this.SIMILAR = { brightness: 0.02, hue: 2 * Math.PI / 180, colors: 0.01 };
 
-		// kept in memory only
+		// settings, kept per tab in sessionStorage by ImagePicker.saveSettings()
 		this.mode = 'brightness';
 		this.end = 'start';
 		this.keepL = { brightness: false, hue: true, colors: true };
@@ -107,6 +108,7 @@ class ImageGradient {
 			if (!el) return;
 			this.end = el.dataset.end;
 			this.ip.refreshStageLabel();
+			this.ip.saveSettings();
 		}, {
 			'igr-end-start': 'Start: this value takes the Color 1 end of the gradient. Click the image to set it',
 			'igr-end-end': 'End: this value takes the Color 2 end of the gradient. Click the image to set it'
@@ -117,12 +119,14 @@ class ImageGradient {
 		this.swapBtn.addEventListener('click', () => this.swap());
 		this.keepLBtn.addEventListener('click', () => {
 			this.keepL[this.mode] = !this.keepL[this.mode];
+			this.ip.saveSettings();
 			this.refreshTools();
 			this.schedule();   // the color table is rebuilt (its signature contains Keep lightness)
 		});
 		this.keepGreyBtn.addEventListener('click', () => {
 			if (this.mode === 'hue') return;
 			this.keepGrey[this.mode] = !this.keepGrey[this.mode];
+			this.ip.saveSettings();
 			this.dirtyT = true;
 			this.refreshTools();
 			this.schedule();
@@ -133,6 +137,7 @@ class ImageGradient {
 			['assets/icons/image-solid-full.svg', 'assets/icons/eye-solid-full.svg'], null, (text, idx) => {
 				this.original = idx === 1;
 				this.ip.refreshCanvases();
+				this.ip.saveSettings();
 			}, {
 				tooltips: [
 					'Showing the picture recolored with the gradient. Click to see the original colors',
@@ -167,6 +172,24 @@ class ImageGradient {
 		this.pw = this.ph = 0;
 		this.tableSig = '';
 		if (this.canvas) { this.canvas.width = 0; this.canvas.height = 0; }
+		this.refreshTools();
+	}
+
+	getSettings() {
+		return { mode: this.mode, end: this.end, keepL: Object.assign({}, this.keepL), keepGrey: Object.assign({}, this.keepGrey), original: this.original };
+	}
+	/** silently (no toast, no redraw): called once at startup, before the popup opens */
+	applySettings(g) {
+		if (!g || typeof g !== 'object') return;
+		const modes = Object.keys(this.MODES);
+		if (this.MODES[g.mode]) { this.mode = g.mode; this.modeSwitch.setValue(this.MODES[g.mode], true); }
+		if (g.end === 'start' || g.end === 'end') { this.end = g.end; this.endSelect.setValue('igr-end-' + g.end, false); }
+		modes.forEach(m => {
+			if (g.keepL && typeof g.keepL[m] === 'boolean') this.keepL[m] = g.keepL[m];
+			if (m !== 'hue' && g.keepGrey && typeof g.keepGrey[m] === 'boolean') this.keepGrey[m] = g.keepGrey[m];   // Hue: grey always stays
+		});
+		if (typeof g.original === 'boolean') { this.original = g.original; this.showSwitch.setValue(g.original ? 'Original' : 'Gradient', true); }
+		this.dirtyT = true;
 		this.refreshTools();
 	}
 
@@ -440,6 +463,7 @@ class ImageGradient {
 	setMode(m) {
 		if (m === this.mode || !this.MODES[m]) return;
 		this.mode = m;
+		this.ip.saveSettings();
 		this.dirtyT = true;
 		this.refreshTools();
 		this.ip.refreshMarkers();

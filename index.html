@@ -43,6 +43,7 @@
 	<script type="text/javascript" src="js/gradientposslider.js"></script>
 	<script type="text/javascript" src="js/swatchexport.js"></script>
 	<script type="text/javascript" src="js/imagegradient.js"></script>
+	<script type="text/javascript" src="js/imagelibrary.js"></script>
 	<script type="text/javascript" src="js/imagepicker.js"></script>
 	<script type="text/javascript" src="js/spectrumstep.js"></script>
 	<!-- Matomo --><script>
@@ -230,7 +231,18 @@
 		<div class="cmx-modal-dialog image-dialog" data-view="pick">
 			<div class="img-head">
 				<div class="img-head-controls">
-				<span class="img-head-title"><span class="img-title" id="img-title-main">Pick colors from an image</span></span>
+				<!-- the file name opens the image library (ImageLibrary): the images loaded last in this browser -->
+				<span class="img-head-title">
+					<button type="button" id="img-lib-btn" class="img-lib-btn is-plain" aria-expanded="false" aria-controls="img-lib" disabled><span class="img-title" id="img-title-main">Pick colors from an image</span><img src="assets/icons/chevron-down-solid-full.svg" alt="" class="icon img-lib-chevron" /></button>
+					<div class="img-lib" id="img-lib" hidden>
+						<ul class="img-lib-list" id="img-lib-list" aria-label="Recent images"></ul>
+						<div class="img-lib-foot">
+							<button type="button" id="img-lib-add"><img src="assets/icons/folder-open-solid-full.svg" alt="" class="icon" />Add image…</button>
+							<span class="img-lib-count" id="img-lib-count">0 of 20</span>
+							<button type="button" id="img-lib-clear">Remove all</button>
+						</div>
+					</div>
+				</span>
 				<div class="img-tools" id="img-tools" hidden>
 					<div class="img-group view-pick" id="img-target" role="group" aria-label="Target: the color a pick sets">
 						<button type="button" class="btn-select img-chip-btn img-chip-sq" id="img-target-c1" data-target="c1" aria-label="Color 1">1</button>
@@ -282,7 +294,7 @@
 				<div class="img-grad" id="img-grad"></div>
 				</div>
 				<div class="img-head-right">
-					<button type="button" id="img-remove-btn" class="icon-only" hidden aria-label="Remove image" data-tooltip="Remove the image. The copy stored in this browser is deleted too"><img src="assets/icons/trash-can-solid-full.svg" alt="" class="icon" /></button>
+					<button type="button" id="img-remove-btn" class="icon-only" hidden aria-label="Remove this image from the library" data-tooltip="Remove this image from the library in this browser. The next recent image is shown"><img src="assets/icons/trash-can-solid-full.svg" alt="" class="icon" /></button>
 					<button type="button" class="popup-close-btn" id="image-modal-close" data-tooltip="Close image picker (Esc)" aria-label="Close image picker"><img src="assets/icons/xmark-solid-full.svg" alt="Close" class="icon" /></button>
 				</div>
 			</div>
