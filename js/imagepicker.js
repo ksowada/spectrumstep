@@ -8,7 +8,8 @@
  * JSON export, presets, session state and URL stay free of it.
  *
  * Uses from spectrumstep.js: calcform_cmx_pick(), calcform_cmx_current(), showToast(), loadJsonFile(),
- * dockEnter() / dockLeave() / dockClosers, hideTooltip(); ButtonSelect / ButtonSwitch; ImageGradient; ImageLibrary.
+ * dockEnter() / dockLeave() / dockClosers, hideTooltip(); from colorplane.js: closeColorPlane(), isColorPlaneOpen();
+ * ButtonSelect / ButtonSwitch; ImageGradient; ColorPopup (the chooser of Color 1 / Color 2); ImageLibrary.
  */
 class ImagePicker {
 	constructor() {
@@ -34,6 +35,7 @@ class ImagePicker {
 		this.isOpen = false;
 		this.view = 'pick';            // 'pick' | 'gradient'
 		this.gradient = null;
+		this.colorPop = null;
 		this.lib = null;
 
 		// image state
@@ -89,6 +91,8 @@ class ImagePicker {
 		});
 		this.gradient = new ImageGradient(this);
 		this.gradient.init();
+		this.colorPop = new ColorPopup(this);
+		this.colorPop.init();
 		$('image-modal-close').addEventListener('click', () => this.close());
 		this.modal.addEventListener('click', e => { if (e.target === this.modal) this.close(); });
 		this.removeBtn.addEventListener('click', () => this.remove());
@@ -159,6 +163,7 @@ class ImagePicker {
 	open(view = 'pick') {
 		if (this.isOpen) return;
 		hideTooltip();
+		if (typeof closeColorPlane === 'function') closeColorPlane();   // a plane opened on the app page never stays above the popup
 		if (typeof closeLoadModal === 'function') closeLoadModal();
 		if (typeof closeExportModal === 'function') closeExportModal();
 		if (typeof closeSwatchExport === 'function') closeSwatchExport();
@@ -268,12 +273,15 @@ class ImagePicker {
 	hide() {
 		if (!this.isOpen) return;
 		this.lib.close(false);
+		this.colorPop.close(false);   // the box goes back to the app page
+		if (typeof closeColorPlane === 'function') closeColorPlane();
 		this.isOpen = false;
 		this.endGesture();
 		this.modal.classList.remove('open');
 		this.saveOpenState();
 		this.refreshViewButtons();
 		this.hideLoupe();
+		this.colorPop.refresh();      // the hit areas on the docked gradient disappear
 		dockLeave('image');
 	}
 
@@ -838,7 +846,11 @@ class ImagePicker {
 		// an options / export / load / swatch popup on top of this one takes the keys
 		if (document.querySelector('.cmx-modal-backdrop.open:not(#image-modal)')) return;
 		if (e.key === 'Escape') {
+			// one level per key press: dropdown, 2D color plane, color popup, image popup.
+			// No stopPropagation below the dropdown: the Esc handler of the hex input (restores its text) still runs
 			if (this.lib.isOpen) { e.preventDefault(); e.stopPropagation(); this.lib.close(true); return; }   // the dropdown first
+			if (typeof isColorPlaneOpen === 'function' && isColorPlaneOpen()) { closeColorPlane(); return; }
+			if (this.colorPop.isOpen) { this.colorPop.close(true); return; }
 			this.close();
 			return;
 		}
@@ -905,6 +917,7 @@ class ImagePicker {
 			btn.style.color = color ? (getThemeForColor(color) === 'light' ? '#000000' : '#ffffff') : '';
 		});
 		this.gradient.refreshChips();
+		if (this.colorPop) this.colorPop.refresh();   // after every calcform_cmx_dyna(): the swatches were rebuilt
 	}
 
 	/** called at the end of calcform_cmx_dyna(): the gradient view follows the gradient */

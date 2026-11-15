@@ -44,6 +44,7 @@
 	<script type="text/javascript" src="js/swatchexport.js"></script>
 	<script type="text/javascript" src="js/imagegradient.js"></script>
 	<script type="text/javascript" src="js/imagelibrary.js"></script>
+	<script type="text/javascript" src="js/colorpopup.js"></script>
 	<script type="text/javascript" src="js/imagepicker.js"></script>
 	<script type="text/javascript" src="js/spectrumstep.js"></script>
 	<!-- Matomo --><script>
@@ -263,8 +264,8 @@
 				<!-- tools of the gradient view -->
 				<div class="igr-tools view-gradient" id="igr-tools" hidden>
 					<div class="img-group" id="igr-colors" role="group" aria-label="Colors of the gradient">
-						<label class="btn-select img-chip-btn img-chip-sq" id="igr-c1" data-tooltip="Color 1: click to change it. The gradient and the picture follow live"><span aria-hidden="true">1</span><input type="color" value="#3388ee" aria-label="Color 1"></label>
-						<label class="btn-select img-chip-btn img-chip-sq" id="igr-c2" data-tooltip="Color 2: click to change it. The gradient and the picture follow live"><span aria-hidden="true">2</span><input type="color" value="#ee22aa" aria-label="Color 2"></label>
+						<button type="button" class="btn-select img-chip-btn img-chip-sq" id="igr-c1" aria-label="Color 1" aria-expanded="false" aria-controls="col-pop" data-tooltip="Color 1: click to open the color chooser. The gradient and the picture follow live">1</button>
+						<button type="button" class="btn-select img-chip-btn img-chip-sq" id="igr-c2" aria-label="Color 2" aria-expanded="false" aria-controls="col-pop" data-tooltip="Color 2: click to open the color chooser. The gradient and the picture follow live">2</button>
 					</div>
 					<span class="img-sep" aria-hidden="true"></span>
 					<!-- mode: one cycling button (Brightness → Hue → Colors), ButtonSwitch -->
@@ -297,6 +298,11 @@
 					<button type="button" id="img-remove-btn" class="icon-only" hidden aria-label="Remove this image from the library" data-tooltip="Remove this image from the library in this browser. The next recent image is shown"><img src="assets/icons/trash-can-solid-full.svg" alt="" class="icon" /></button>
 					<button type="button" class="popup-close-btn" id="image-modal-close" data-tooltip="Close image picker (Esc)" aria-label="Close image picker"><img src="assets/icons/xmark-solid-full.svg" alt="Close" class="icon" /></button>
 				</div>
+			</div>
+			<!-- color popup (ColorPopup): the box Color 1 / Color 2 of the app page is moved into #col-pop-slot while it is shown -->
+			<div id="col-pop" class="col-pop" role="group" aria-label="Color chooser" hidden>
+				<button type="button" class="popup-close-btn" id="col-pop-close" aria-label="Close color chooser" data-tooltip="Close color chooser (Esc)"><img src="assets/icons/xmark-solid-full.svg" alt="" class="icon" /></button>
+				<div class="col-pop-slot" id="col-pop-slot"></div>
 			</div>
 			<div class="img-drop" id="img-drop" tabindex="0" role="button" aria-label="Choose an image file">
 				<strong>Drop an image here</strong>
@@ -478,6 +484,11 @@
 			</fieldset>
 		</div>
 	</div>
+
+	<!-- hit areas over the Color 1 / Color 2 ends of the docked gradient (#grd-layout is inert while docked):
+	     they open the color popup of the image popup, placed by ColorPopup.placeHits() -->
+	<button type="button" class="dock-hit" id="dock-c1" hidden aria-label="Color 1: open the color chooser" aria-expanded="false" aria-controls="col-pop" data-tooltip="Color 1: click to change it with the color chooser"></button>
+	<button type="button" class="dock-hit" id="dock-c2" hidden aria-label="Color 2: open the color chooser" aria-expanded="false" aria-controls="col-pop" data-tooltip="Color 2: click to change it with the color chooser"></button>
 </body>
 
 </html>

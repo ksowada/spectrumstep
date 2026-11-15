@@ -12,7 +12,7 @@
  * per image in the library (field "range"), mode, selected end and toggles per tab in sessionStorage
  * (ImagePicker.saveSettings()).
  *
- * Uses from spectrumstep.js: calcform_cmx_gradientColors(), calcform_cmx_pick(), calcform_cmx_current(),
+ * Uses from spectrumstep.js: calcform_cmx_gradientColors(), calcform_cmx_current(),
  * showToast(), triggerDownload(), getThemeForColor(), hideTooltip(); from calcs.js: rgbToOklab(), oklabToRgb(),
  * hexToRgb(), rgbToColor(), srgbChannelToLinear(); ButtonSelect.
  */
@@ -90,10 +90,6 @@ class ImageGradient {
 		this.downloadBtn = $('igr-download');
 		this.endBtns = { start: $('igr-end-start'), end: $('igr-end-end') };
 
-		['c1', 'c2'].forEach(t => {
-			const input = $('igr-' + t).querySelector('input[type="color"]');
-			input.addEventListener('input', () => calcform_cmx_pick(t, input.value));
-		});
 		// mode: one cycling button saves room in the header (only one mode is active at a time)
 		const modeKeys = Object.keys(this.MODES);
 		this.modeSwitch = new ButtonSwitch($('igr-mode'), modeKeys.map(m => this.MODES[m]), undefined, null,
@@ -512,17 +508,14 @@ class ImageGradient {
 		});
 	}
 
-	/** Color 1 / Color 2 chips show the current colors */
+	/** Color 1 / Color 2 chips show the current colors (a click opens the color chooser, see ColorPopup) */
 	refreshChips() {
 		['c1', 'c2'].forEach(t => {
-			const label = document.getElementById('igr-' + t);
-			if (!label) return;
+			const btn = document.getElementById('igr-' + t);
+			if (!btn) return;
 			const color = calcform_cmx_current(t);
-			label.style.background = color || '';
-			label.style.color = color ? (getThemeForColor(color) === 'light' ? '#000000' : '#ffffff') : '';
-			const input = label.querySelector('input[type="color"]');
-			// never reset the input while its color dialog is in use
-			if (input && color && input.value !== color && document.activeElement !== input) input.value = color;
+			btn.style.background = color || '';
+			btn.style.color = color ? (getThemeForColor(color) === 'light' ? '#000000' : '#ffffff') : '';
 		});
 	}
 

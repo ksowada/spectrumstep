@@ -131,7 +131,14 @@
 		return norm;
 	}
 
-	function computeFixedPlaneHeight(ix) {
+	function computeFixedPlaneHeight(ix, rowEl) {
+		// the chooser inside the color popup of the image popup (#col-pop): from the row down to the lower
+		// edge of the popup area (above the docked gradient)
+		if (rowEl && rowEl.closest && rowEl.closest('#col-pop')) {
+			var dockBottom = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dock-bottom')) || 0;
+			var space = Math.floor(window.innerHeight - dockBottom - rowEl.getBoundingClientRect().bottom - 6);
+			return Math.min(240, Math.max(72, space));
+		}
 		var lRow0 = document.getElementById(inp_cmx_ids[0] + '-l-row');
 		var lRow1 = document.getElementById(inp_cmx_ids[1] + '-l-row');
 		var tabEl = document.getElementById('tab-cmx');
@@ -163,7 +170,7 @@
 		var rangeRect = rangeEl.getBoundingClientRect();
 		var rowRect = rowEl.getBoundingClientRect();
 		var width = Math.max(80, Math.round(rangeRect.width));
-		var height = computeFixedPlaneHeight(ix);
+		var height = computeFixedPlaneHeight(ix, rowEl);
 
 		var left = Math.round(rangeRect.left + window.scrollX);
 		var top = Math.round(rowRect.bottom + window.scrollY);
@@ -433,4 +440,5 @@
 	window.updateColorPlaneButtons = updateColorPlaneButtons;
 	window.refreshActiveColorPlane = refreshActiveColorPlane;
 	window.closeColorPlane = closeColorPlane;
+	window.isColorPlaneOpen = function () { return !!activeState; };
 })();

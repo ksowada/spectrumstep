@@ -355,6 +355,7 @@ function dockMeasure() {
 	root.style.setProperty('--dock-bottom', (dockOwner && layout && !vertical ? layout.offsetHeight : 0) + 'px');
 	root.style.setProperty('--dock-right', (dockOwner && layout && vertical ? layout.offsetWidth : 0) + 'px');
 	if (dockPlaceholders[0]) dockPlaceholders[0].style.height = hh + 'px';
+	if (imagePicker && imagePicker.colorPop) imagePicker.colorPop.placeHits();
 }
 function dockApply() {
 	const root = document.documentElement;
@@ -390,8 +391,19 @@ function dockRelease() {
 	['--dock-top', '--dock-bottom', '--dock-right'].forEach(n => root.style.setProperty(n, '0px'));
 	window.scrollTo(0, dockScrollY);
 }
-/** the main gradient controls (Gradient, Steps, Overdrive) move into the image popup header while it is open;
- *  comment nodes mark their places so they return to the exact spot */
+/** move an element into a slot; a comment node marks its place, so adoptBack() returns it to the exact spot */
+function adoptInto(el, slot) {
+	const mark = document.createComment('adopt');
+	el.parentNode.insertBefore(mark, el);
+	slot.appendChild(el);
+	return { el, mark };
+}
+function adoptBack(entry) {
+	if (!entry || !entry.mark.parentNode) return;
+	entry.mark.parentNode.insertBefore(entry.el, entry.mark);
+	entry.mark.remove();
+}
+/** the main gradient controls (Gradient, Steps, Overdrive) move into the image popup header while it is open */
 var dockAdopted = [];
 function dockAdoptControls(on) {
 	if (on === dockAdopted.length > 0) return;
@@ -403,14 +415,9 @@ function dockAdoptControls(on) {
 			document.getElementById('overdrive') && document.getElementById('overdrive').closest('fieldset')
 		].filter(Boolean);
 		if (!slot) return;
-		els.forEach(el => {
-			const mark = document.createComment('dock');
-			el.parentNode.insertBefore(mark, el);
-			dockAdopted.push({ el, mark });
-			slot.appendChild(el);
-		});
+		els.forEach(el => dockAdopted.push(adoptInto(el, slot)));
 	} else {
-		dockAdopted.forEach(({ el, mark }) => { mark.parentNode.insertBefore(el, mark); mark.remove(); });
+		dockAdopted.forEach(adoptBack);
 		dockAdopted = [];
 	}
 }
@@ -420,6 +427,7 @@ function dockEnter(owner) {
 	const prev = dockOwner;
 	if (owner === 'options' && prev === 'image') {
 		dockOptionsOnImage = true;   // layered: the image popup (and its adopted controls) stay as they are
+		if (imagePicker && imagePicker.colorPop) imagePicker.colorPop.refresh();   // the hit areas on the gradient do nothing now
 		return;
 	}
 	dockOwner = owner;
@@ -430,7 +438,11 @@ function dockEnter(owner) {
 	alignGradientSlider();
 }
 function dockLeave(owner) {
-	if (owner === 'options' && dockOptionsOnImage) { dockOptionsOnImage = false; return; }
+	if (owner === 'options' && dockOptionsOnImage) {
+		dockOptionsOnImage = false;
+		if (imagePicker && imagePicker.colorPop) imagePicker.colorPop.refresh();
+		return;
+	}
 	if (dockOwner !== owner) return;   // another popup has taken over the dock
 	dockOwner = null;
 	dockAdoptControls(false);

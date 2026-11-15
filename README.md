@@ -73,9 +73,10 @@ Available scripts:
   - modes (one cycling button) `Brightness` (OKLab L), `Hue` (hue arc from Start to End) and `Colors` (projection onto the line Start → End in the a/b plane)
   - Start / End per mode: automatic from the image (percentiles 2 / 98 on a 160 px copy; hue seam in the widest empty part of the hue circle; main axis of the a/b color cloud) or picked with a click; markers `S` `E`, swap, `Auto`
   - `Lightness` = keep lightness (pixel keeps its L, takes a/b of the gradient color) and `Grey` = keep grey (almost colorless pixels stay), defaults per mode
-  - Steps give bands in exactly the swatch colors, ∞ a smooth result; overdrive included, direction ignored; Color 1 / Color 2 chips in the popup change the colors live
+  - Steps give bands in exactly the swatch colors, ∞ a smooth result; overdrive included, direction ignored; the Color 1 / Color 2 chips in the popup open the color chooser
   - preview with at most 2 megapixels drawn via a color table (gradient position × lightness), PNG download in the full decoded size, transparency kept; switch `Gradient` / `Original` left of Start to see the real colors while picking
   - the picked Start / End are stored per image of the library (field `range`); view, mode and toggles are kept per tab and survive a reload (sessionStorage)
+- color chooser of Color 1 / Color 2 in the image popup: the chips `1` / `2` of the gradient view and the Color 1 / Color 2 ends of the docked gradient (both views) open the box `Color 1` / `Color 2` of the app page beside the picture (above it on narrow popups); the same chooser with color model, value formats, 2D color plane and the native dialog at the color bar; docked gradient and picture follow live, the picture is never covered; `Esc` closes the color plane, then the chooser, then the image popup
 
 ## UI
 - icon: make icons light in dark theme

@@ -2493,3 +2493,68 @@ html.is-docked #grd-layout.is-vertical .wcag-badge { display: none; }
 button:has(> .label):not(:has(> .icon)) { padding-left: 10px; padding-right: 10px; }
 button:has(> .icon):not(.icon-only) { padding-left: 4px; padding-right: 10px; }
 button.icon-only { padding: 0; }
+
+/* ════════════════════════════════════════════════════════════════
+   Color popup inside the image popup (ColorPopup, js/colorpopup.js)
+   the box Color 1 / Color 2 of the app page is moved into #col-pop-slot;
+   it takes its own place, drop area and stage get smaller (the picture is never covered)
+   ════════════════════════════════════════════════════════════════ */
+#image-modal { container: imgpop / inline-size; }   /* the layout follows the width of the popup, not of the viewport */
+.col-pop {
+	position: relative;   /* no z-index: the library dropdown of the header lies above it */
+	flex: none;
+	min-width: 0;
+	margin: 0 0 6px;
+}
+.col-pop[hidden] { display: none !important; }
+.col-pop-slot { min-width: 0; }
+.col-pop .color-selection { flex: none; width: 100%; margin: 0; }
+.col-pop #col-pop-close {
+	top: -2px; right: 2px;
+	z-index: 1;
+	width: 28px; height: 28px; min-height: 28px;
+	padding: 0;
+	background: var(--background-body);
+}
+.col-pop #col-pop-close:hover { background: var(--button-base); }
+/* up to 700px: a row above drop area / stage over the full width, at most 45% of the dialog, scrolling inside */
+@container imgpop (max-width: 700px) {
+	.image-dialog.has-col-pop .col-pop { max-height: 45%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+	.col-pop .button-container { display: none; }
+}
+/* wider: a column at the left of drop area / stage, as high as its content */
+@container imgpop (min-width: 701px) {
+	#image-modal .image-dialog.has-col-pop {
+		display: grid;
+		grid-template-columns: clamp(300px, 30vw, 420px) minmax(0, 1fr);
+		grid-template-rows: auto minmax(0, 1fr);
+		column-gap: 8px;
+	}
+	#image-modal .image-dialog.has-col-pop > .img-head { grid-column: 1 / -1; grid-row: 1; }
+	#image-modal .image-dialog.has-col-pop > .col-pop { grid-column: 1; grid-row: 2; align-self: start; margin: 0; }
+	#image-modal .image-dialog.has-col-pop > .img-drop, #image-modal .image-dialog.has-col-pop > .img-stage { grid-column: 2; grid-row: 2; }
+}
+
+/* hit areas over the Color 1 / Color 2 swatches of the docked gradient: above it, below every other popup */
+button.dock-hit {
+	position: fixed;
+	left: 0; top: 0;
+	z-index: 1101;
+	box-sizing: border-box;
+	width: 28px; height: 28px;
+	min-width: 0; min-height: 0;
+	margin: 0; padding: 0;
+	background: transparent;
+	border: 2px solid transparent;
+	border-radius: 6px;
+	box-shadow: none;
+	cursor: pointer;
+}
+button.dock-hit[hidden] { display: none; }
+button.dock-hit:hover, button.dock-hit:focus-visible, button.dock-hit.selected {
+	background: transparent;
+	border-color: var(--btn-select-color);
+	box-shadow: inset 0 0 0 1px var(--background-body);
+	outline: none;
+	transform: none;
+}
