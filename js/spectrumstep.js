@@ -64,6 +64,7 @@ var _textColor = undefined;
 var _backColor = undefined;
 let gradientSlider = undefined;
 let currentRelRange = { relStart: 0, relEnd: 1 };
+let currentSwatchRels = [];   // position rel of every swatch (overdrive and dragged knobs included)
 var currentSwatches = [];
 /** knob positions (0..1, displayed order) dragged by the user; null = default even spacing.
  *  Valid only for the gradient they were made on (customSig), any other gradient change drops them */
@@ -517,6 +518,16 @@ function calcform_cmx_pick(target, hex) {
 	}
 }
 
+/** set Color 1 and Color 2 at once and Overdrive to 0, with one redraw (button Image colors of ImageGradient) */
+function calcform_cmx_setEnds(hex1, hex2) {
+	overdrive.set(0);   // slider and output follow, no callback
+	[hex1, hex2].forEach((hex, ix) => {
+		inp_cmx_arr[ix].set('c', rgbCorrect(hex).toLowerCase());
+		calcform_cmx_rgb(ix, true);
+	});
+	calcform_cmx_dyna();
+}
+
 /** initialisiere Anfangsfarben */
 function calcform_cmx_init() {
 	initThemeSwitch();
@@ -962,6 +973,7 @@ function calcform_cmx_dyna(textColor, backColor) {
 		details[idx] = Object.assign({}, details[idx] || {}, { rel });
 	}
 	currentSwatches = colArr.slice();
+	currentSwatchRels = colArr.map((c, idx) => details[idx] ? details[idx].rel : defPos(idx));
 
 
 	let swatchesHtml = '';
@@ -1061,21 +1073,25 @@ function calcform_cmx_dyna(textColor, backColor) {
 }
 
 /** the colors of the gradient as displayed (overdrive included), in the order Color 1 end → Color 2 end,
- *  whatever the gradient direction. Steps 2–16: the swatches (smooth: false); Steps ∞: 256 colors (smooth: true) */
-function calcform_cmx_gradientColors() {
+ *  whatever the gradient direction. Steps 2–16: the swatches (smooth: false); Steps ∞: 256 colors (smooth: true).
+ *  With hex1 / hex2: the gradient these two colors would give as Color 1 / Color 2, all settings as they are
+ *  (same positions, so it has the same number of colors) */
+function calcform_cmx_gradientColors(hex1, hex2) {
 	const dir = gradientDirectionSwitch.value;
+	const mode = gradientSwitch.value, way = gradientWaySwitch.value;
+	const other = hex1 !== undefined;
+	const at = rel => other
+		? getColorAtRel(rel, mode, hex1, undefined, hex2, undefined, way)
+		: getColorAtRel(rel, mode, hsl[0], colMode[0], hsl[1], colMode[1], way, rgbh[0], rgbh[1]);
 	if (steps.get() < STEPS_INFINITE) {
-		const colors = currentSwatches.slice();
+		const colors = other ? currentSwatchRels.map(at) : currentSwatches.slice();
 		if (dir === 'left' || dir === 'up') colors.reverse();
 		return { colors, smooth: false };
 	}
 	const a = Math.min(currentRelRange.relStart, currentRelRange.relEnd);
 	const b = Math.max(currentRelRange.relStart, currentRelRange.relEnd);
-	const mode = gradientSwitch.value, way = gradientWaySwitch.value;
 	const colors = [];
-	for (let i = 0; i < 256; i++) {
-		colors.push(getColorAtRel(a + (i / 255) * (b - a), mode, hsl[0], colMode[0], hsl[1], colMode[1], way, rgbh[0], rgbh[1]));
-	}
+	for (let i = 0; i < 256; i++) colors.push(at(a + (i / 255) * (b - a)));
 	return { colors, smooth: true };
 }
 

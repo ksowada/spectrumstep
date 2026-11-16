@@ -2259,6 +2259,9 @@ html.is-docked .cmx-modal-backdrop:not(.dock-popup) { z-index: 1200; }
 /* flat buttons in one row; thin vertical bars separate the groups (like the fieldset frames in the page) */
 .img-head-controls { align-items: center; }
 .img-group { display: contents; }
+/* the colors the picture has from Start to End, between the two buttons */
+.igr-ends-grad { flex: 0 0 34px; height: 14px; border-radius: 4px; box-shadow: 0 0 0 1px rgba(128, 128, 128, 0.55); margin: 0 -2px; }
+.igr-ends-grad[hidden] { display: none; }
 .img-group > .btn-select { padding: 0 10px; flex: 0 0 auto; margin: 0; font-weight: normal; }
 .img-tool-btns { display: contents; }
 .img-tool-btns > button, .img-head-controls button { margin: 0; }

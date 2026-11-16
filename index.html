@@ -266,6 +266,7 @@
 					<div class="img-group" id="igr-colors" role="group" aria-label="Colors of the gradient">
 						<button type="button" class="btn-select img-chip-btn img-chip-sq" id="igr-c1" aria-label="Color 1" aria-expanded="false" aria-controls="col-pop" data-tooltip="Color 1: click to open the color chooser. The gradient and the picture follow live">1</button>
 						<button type="button" class="btn-select img-chip-btn img-chip-sq" id="igr-c2" aria-label="Color 2" aria-expanded="false" aria-controls="col-pop" data-tooltip="Color 2: click to open the color chooser. The gradient and the picture follow live">2</button>
+						<button type="button" id="igr-reset" class="icon-only" aria-label="Reset the gradient to the image colors" data-tooltip="Image colors: sets Color 1 and Color 2 to the colors the picture has at Start and End, Overdrive to 0 and Detail on. The picture is then the original: change Color 1 or Color 2 and only that change shows. Your Color 1 and Color 2 are replaced"><img src="assets/icons/rotate-left-solid-full.svg" alt="" class="icon" /></button>
 					</div>
 					<span class="img-sep" aria-hidden="true"></span>
 					<!-- mode: one cycling button (Brightness → Hue → Colors), ButtonSwitch -->
@@ -276,6 +277,7 @@
 						<div class="img-group" id="igr-show"></div>
 						<div class="img-group" id="igr-end" role="group" aria-label="The end a click on the image sets">
 							<button type="button" class="btn-select img-chip-btn" id="igr-end-start" data-end="start">Start</button>
+							<span class="igr-ends-grad" id="igr-ends-grad" role="img" aria-label="Colors of the picture from Start to End" data-tooltip="Image gradient: the colors the picture has from Start to End in this mode. The Image colors button takes its two ends as Color 1 and Color 2" hidden></span>
 							<button type="button" class="btn-select img-chip-btn" id="igr-end-end" data-end="end">End</button>
 						</div>
 					</div>
@@ -287,6 +289,7 @@
 					<div class="img-tool-btns">
 						<button type="button" id="igr-keep-l" aria-pressed="false" aria-label="Keep lightness" data-tooltip="Keep lightness: on, every pixel keeps its own lightness and takes only the color of the gradient, so the texture stays. Off, every pixel becomes exactly a gradient color">Lightness</button>
 						<button type="button" id="igr-keep-grey" aria-pressed="false" aria-label="Keep grey" data-tooltip="Keep grey: on, pixels with almost no color stay as they are. Off, they are recolored too">Grey</button>
+						<button type="button" id="igr-detail" aria-pressed="false" aria-label="Keep detail" data-tooltip="Keep detail: on, every pixel keeps its own color and is only shifted by the difference between your gradient and the image colors. With the image colors the picture is exactly the original. Off, every pixel takes a gradient color">Detail</button>
 						<button type="button" id="igr-download" class="icon-only" aria-label="Download the recolored picture as PNG" data-tooltip="Download the recolored picture as PNG in full size (no markers, no gradient)"><img src="assets/icons/download-solid-full.svg" alt="" class="icon" /></button>
 					</div>
 					<span class="img-sep" aria-hidden="true"></span>

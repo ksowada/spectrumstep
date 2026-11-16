@@ -7,14 +7,16 @@
  *
  * Every pixel gets a position t (0 = Color 1 end, 1 = Color 2 end of the gradient as displayed, overdrive
  * included) by its brightness, its hue or its color, and takes the gradient color at t. All math runs in OKLab.
+ * With Keep detail the pixel is not replaced but shifted: by the difference between the gradient color at t and
+ * the color the gradient would have there with the image colors (endColors()) as Color 1 / Color 2.
  *
  * Nothing of this view is part of calcform_cmx_getState(); the picked Start / End per mode are stored
  * per image in the library (field "range"), mode, selected end and toggles per tab in sessionStorage
  * (ImagePicker.saveSettings()).
  *
- * Uses from spectrumstep.js: calcform_cmx_gradientColors(), calcform_cmx_current(),
+ * Uses from spectrumstep.js: calcform_cmx_gradientColors(), calcform_cmx_current(), calcform_cmx_setEnds(),
  * showToast(), triggerDownload(), getThemeForColor(), hideTooltip(); from calcs.js: rgbToOklab(), oklabToRgb(),
- * hexToRgb(), rgbToColor(), srgbChannelToLinear(); ButtonSelect.
+ * hexToRgb(), rgbToColor(), srgbChannelToLinear(), linearChannelToSrgb(); ButtonSelect.
  */
 class ImageGradient {
 	constructor(picker) {
@@ -33,6 +35,7 @@ class ImageGradient {
 		this.keepL = { brightness: false, hue: true, colors: true };
 		this.keepGrey = { brightness: false, hue: true, colors: true };
 		this.original = false;
+		this.detail = false;           // Keep detail: shift the pixels instead of replacing them
 
 		// per image
 		this.range = ImageGradient.emptyRange();   // picked Start / End per mode; null = automatic
@@ -46,6 +49,9 @@ class ImageGradient {
 		this.out = null;               // ImageData of the output canvas
 		this.table = null;             // { keepL, rows, data } gradient position (256) × lightness → sRGB
 		this.tableSig = '';
+		this.endCache = null;          // image colors { c1, c2 } of the current maps (endColors())
+		this.delta = null;             // { d, nz } OKLab shift per gradient position (Keep detail)
+		this.deltaSig = '';
 		this.dirtyT = true;
 		this.drawn = false;
 		this.raf = 0;
@@ -87,7 +93,10 @@ class ImageGradient {
 		this.swapBtn = $('igr-swap');
 		this.keepLBtn = $('igr-keep-l');
 		this.keepGreyBtn = $('igr-keep-grey');
+		this.detailBtn = $('igr-detail');
+		this.endsGrad = $('igr-ends-grad');
 		this.downloadBtn = $('igr-download');
+		this.resetBtn = $('igr-reset');
 		this.endBtns = { start: $('igr-end-start'), end: $('igr-end-end') };
 
 		// mode: one cycling button saves room in the header (only one mode is active at a time)
@@ -127,6 +136,7 @@ class ImageGradient {
 			this.refreshTools();
 			this.schedule();
 		});
+		if (this.detailBtn) this.detailBtn.addEventListener('click', () => this.setDetail(!this.detail));
 		// one switch toggles between the recolored and the original picture; it sits next to Start / End,
 		// so the original colors are one click away while picking
 		this.showSwitch = new ButtonSwitch($('igr-show'), ['Gradient', 'Original'],
@@ -141,6 +151,7 @@ class ImageGradient {
 				]
 			});
 		this.downloadBtn.addEventListener('click', () => this.download());
+		if (this.resetBtn) this.resetBtn.addEventListener('click', () => this.reset());
 		this.refreshTools();
 	}
 
@@ -155,6 +166,8 @@ class ImageGradient {
 		this.dirtyT = true;
 		this.drawn = false;
 		this.tableSig = '';
+		this.endCache = null;
+		this.deltaSig = '';
 		this.refreshTools();
 		this.schedule();
 	}
@@ -167,12 +180,14 @@ class ImageGradient {
 		this.src = this.L = this.A = this.B = this.Lr = this.Lf = this.tMap = this.wMap = this.out = null;
 		this.pw = this.ph = 0;
 		this.tableSig = '';
+		this.endCache = this.delta = null;
+		this.deltaSig = '';
 		if (this.canvas) { this.canvas.width = 0; this.canvas.height = 0; }
 		this.refreshTools();
 	}
 
 	getSettings() {
-		return { mode: this.mode, end: this.end, keepL: Object.assign({}, this.keepL), keepGrey: Object.assign({}, this.keepGrey), original: this.original };
+		return { mode: this.mode, end: this.end, keepL: Object.assign({}, this.keepL), keepGrey: Object.assign({}, this.keepGrey), original: this.original, detail: this.detail };
 	}
 	/** silently (no toast, no redraw): called once at startup, before the popup opens */
 	applySettings(g) {
@@ -185,6 +200,7 @@ class ImageGradient {
 			if (m !== 'hue' && g.keepGrey && typeof g.keepGrey[m] === 'boolean') this.keepGrey[m] = g.keepGrey[m];   // Hue: grey always stays
 		});
 		if (typeof g.original === 'boolean') { this.original = g.original; this.showSwitch.setValue(g.original ? 'Original' : 'Gradient', true); }
+		if (typeof g.detail === 'boolean') this.detail = g.detail;
 		this.dirtyT = true;
 		this.refreshTools();
 	}
@@ -494,18 +510,108 @@ class ImageGradient {
 		press(this.autoBtn, this.isAuto(m));
 		press(this.keepLBtn, this.keepL[m]);
 		press(this.keepGreyBtn, this.keepGreyOn(m));
+		if (this.detailBtn) press(this.detailBtn, this.detail);
 		this.keepGreyBtn.disabled = m === 'hue';
 		this.keepGreyBtn.dataset.tooltip = m === 'hue'
 			? 'Keep grey is always on in Hue: grey has no hue'
 			: 'Keep grey: on, pixels with almost no color stay as they are. Off, they are recolored too';
-		const ends = this.ends(m);
+		// Start / End show the picked color itself; an automatic end shows the color the picture has there
+		// (endColors()), and before that is known the plain value of the mode (chipHex())
+		const ends = this.ends(m), r = this.range[m];
+		const img = this.dirtyT ? null : this.endCache;
 		['start', 'end'].forEach(e => {
 			const btn = this.endBtns[e], v = ends[e];
 			if (v == null) { btn.style.background = ''; btn.style.color = ''; return; }
-			const hex = this.chipHex(m, v);
+			const hex = r[e] ? r[e].hex : img ? (e === 'start' ? img.c1 : img.c2) : this.chipHex(m, v);
 			btn.style.background = hex;
 			btn.style.color = getThemeForColor(hex) === 'light' ? '#000000' : '#ffffff';
 		});
+		if (!(this.dirtyT && this.endCache)) this.refreshEndsGrad(img);   // while a redraw is pending the strip stays
+	}
+
+	/* ───────────────────────── image colors ───────────────────────── */
+
+	/** Color 1 / Color 2 that bring the picture near to its original: Start → Color 1, End → Color 2.
+	 *  The value the mode works with comes exactly from Start / End, the rest is the average of the pixels
+	 *  at that end (t ≤ 0.1 / t ≥ 0.9), in OKLab, weighted with w of Keep grey. Null without a usable range. */
+	endColors() {
+		const p = this.params();
+		if (!p.valid || !this.src) return null;
+		this.update();   // tMap and wMap of the current mode, Start, End and Keep grey
+		return this.endCache || (this.endCache = this.calcEnds());
+	}
+
+	/** the averages for endColors(); tMap and wMap have to be current */
+	calcEnds() {
+		const m = this.mode, ends = this.ends(m);
+		const n = this.pw * this.ph, L = this.L, A = this.A, B = this.B, T = this.tMap, W = this.wMap, s = this.src;
+		// per end: sum of weights, L, a, b and chroma
+		const acc = [new Float64Array(5), new Float64Array(5)];
+		for (let i = 0; i < n; i++) {
+			if (s[i * 4 + 3] === 0) continue;
+			const t = T[i], w = W[i];
+			if (!w) continue;
+			const k = t <= 25 ? acc[0] : t >= 230 ? acc[1] : null;
+			if (!k) continue;
+			const a = A[i], b = B[i];
+			k[0] += w; k[1] += w * L[i]; k[2] += w * a; k[3] += w * b;
+			if (m === 'hue') k[4] += w * Math.sqrt(a * a + b * b);
+		}
+		const hexOf = (k, v) => {
+			if (!(k[0] > 0)) return this.chipHex(m, v);
+			const sw = k[0], mL = k[1] / sw, ma = k[2] / sw, mb = k[3] / sw;
+			let lab;
+			if (m === 'brightness') lab = [v, ma, mb];
+			else if (m === 'hue') { const C = k[4] / sw; lab = [mL, C * Math.cos(v), C * Math.sin(v)]; }
+			else lab = [mL, v[0], v[1]];
+			return '#' + rgbToColor(oklabToRgb(lab[0], lab[1], lab[2]));
+		};
+		return { c1: hexOf(acc[0], ends.start), c2: hexOf(acc[1], ends.end) };
+	}
+
+	/** Keep detail on / off */
+	setDetail(on) {
+		if (on === this.detail) return;
+		this.detail = on;
+		this.drawn = false;
+		this.ip.saveSettings();
+		this.refreshTools();
+		this.schedule();
+	}
+
+	/** button Image colors: Color 1 / Color 2 from the picture, Overdrive 0, Keep detail on */
+	reset() {
+		const c = this.endColors();
+		if (!c) { this.toastNoRange(); return; }
+		const switched = !this.detail;
+		this.setDetail(true);   // only with Keep detail the picture is exactly the original
+		calcform_cmx_setEnds(c.c1, c.c2);
+		const now1 = calcform_cmx_current('c1'), now2 = calcform_cmx_current('c2');
+		showToast('✓ Image colors: ' + now1 + ' → ' + now2 + ', Overdrive 0' + (switched ? ', Detail on' : ''));
+	}
+
+	/** the strip between Start and End: the colors the picture has from Start to End (image colors), drawn
+	 *  along the way of the mode in OKLab: a line, in Hue the arc of the hues */
+	refreshEndsGrad(img) {
+		const el = this.endsGrad;
+		if (!el) return;
+		const p = img ? this.params() : null;
+		if (!p || !p.valid) { el.hidden = true; el.style.background = ''; return; }
+		const a = rgbToOklab(hexToRgb(img.c1)), b = rgbToOklab(hexToRgb(img.c2));
+		const Ca = Math.hypot(a[1], a[2]), Cb = Math.hypot(b[1], b[2]);
+		const stops = [];
+		for (let i = 0; i <= 8; i++) {
+			const t = i / 8, L = a[0] + (b[0] - a[0]) * t;
+			let rgb;
+			if (p.mode === 'hue') {
+				const h = p.h0 + p.sgn * p.alen * t, C = Ca + (Cb - Ca) * t;
+				rgb = oklabToRgb(L, C * Math.cos(h), C * Math.sin(h));
+			} else rgb = oklabToRgb(L, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t);
+			stops.push('#' + rgbToColor(rgb));
+		}
+		stops[0] = img.c1; stops[8] = img.c2;
+		el.style.background = 'linear-gradient(90deg,' + stops.join(',') + ')';
+		el.hidden = false;
 	}
 
 	/** Color 1 / Color 2 chips show the current colors (a click opens the color chooser, see ColorPopup) */
@@ -589,17 +695,76 @@ class ImageGradient {
 		}
 	}
 
+	/** Keep detail: OKLab shift per gradient position = gradient color minus the color the gradient would have
+	 *  with the image colors as Color 1 / Color 2 (same settings). Positions without a shift keep the pixel */
+	buildDelta(keepL) {
+		const img = this.endCache || (this.endCache = this.calcEnds());
+		const same = calcform_cmx_current('c1') === img.c1 && calcform_cmx_current('c2') === img.c2;
+		const g = calcform_cmx_gradientColors();
+		const r = same ? g : calcform_cmx_gradientColors(img.c1, img.c2);
+		const sig = (keepL ? 'L' : '-') + (g.smooth ? 's' : 'b') + g.colors.join('') + '|' + (same ? '' : r.colors.join(''));
+		if (this.delta && sig === this.deltaSig) return false;
+		const d = new Float32Array(768), nz = new Uint8Array(256);
+		if (!same && g.colors.length && r.colors.length) {
+			const lab = cols => cols.map(c => rgbToOklab(hexToRgb(c)));
+			const G = lab(g.colors), R = lab(r.colors);
+			const at = (arr, tb) => arr[g.smooth ? Math.round(tb / 255 * (arr.length - 1)) : Math.min(arr.length - 1, Math.floor(tb / 255 * arr.length))];
+			for (let tb = 0; tb < 256; tb++) {
+				const a = at(G, tb), b = at(R, tb), o = tb * 3;
+				d[o] = keepL ? 0 : a[0] - b[0]; d[o + 1] = a[1] - b[1]; d[o + 2] = a[2] - b[2];
+				nz[tb] = (Math.abs(d[o]) > 0.0015 || Math.abs(d[o + 1]) > 0.0015 || Math.abs(d[o + 2]) > 0.0015) ? 1 : 0;
+			}
+		}
+		this.delta = { d, nz };   // never changed in place (a running download keeps its snapshot)
+		this.deltaSig = sig;
+		return true;
+	}
+
 	update() {
 		const p = this.params();
 		let redraw = false;
-		if (this.dirtyT) { this.computeMaps(p); this.dirtyT = false; redraw = true; }
-		if (this.buildTable(this.keepL[this.mode])) redraw = true;
+		if (this.dirtyT) {
+			this.computeMaps(p);
+			this.dirtyT = false;
+			this.endCache = p.valid ? this.calcEnds() : null;
+			this.deltaSig = '';
+			this.refreshTools();   // Start / End buttons and the strip between them show the image colors
+			redraw = true;
+		}
+		const detail = this.detail && p.valid;
+		if (detail ? this.buildDelta(this.keepL[this.mode]) : this.buildTable(this.keepL[this.mode])) redraw = true;
 		if (!redraw && this.drawn) return;
-		const out = this.out.data, src = this.src;
+		const out = this.out.data, src = this.src, n = this.pw * this.ph;
 		if (!p.valid) out.set(src);   // no range: the picture is shown unchanged
-		else ImageGradient.paintAll(out, src, this.tMap, this.wMap, this.Lr, this.Lf, this.table, this.pw * this.ph);
+		else if (detail) ImageGradient.paintDetail(out, src, this.tMap, this.wMap, this.L, this.A, this.B, this.delta, n);
+		else ImageGradient.paintAll(out, src, this.tMap, this.wMap, this.Lr, this.Lf, this.table, n);
 		this.cctx.putImageData(this.out, 0, 0);
 		this.drawn = true;
+	}
+
+	/** Keep detail: every pixel is shifted in OKLab by the shift of its gradient position, weighted with w.
+	 *  OKLab → sRGB inline with a table for the gamma curve; colors outside sRGB are clipped per channel */
+	static paintDetail(out, src, T, W, L, A, B, delta, n) {
+		const D = delta.d, NZ = delta.nz, GAM = ImageGradient.GAM, K = GAM.length - 1;
+		for (let i = 0, o = 0; i < n; i++, o += 4) {
+			const al = src[o + 3];
+			if (al === 0) { out[o] = out[o + 1] = out[o + 2] = out[o + 3] = 0; continue; }
+			const wb = W[i], tb = T[i];
+			if (wb === 0 || NZ[tb] === 0) { out[o] = src[o]; out[o + 1] = src[o + 1]; out[o + 2] = src[o + 2]; out[o + 3] = al; continue; }
+			const w = wb * 0.00392156862745098, k = tb * 3;
+			let l = L[i] + w * D[k];
+			const a = A[i] + w * D[k + 1], b = B[i] + w * D[k + 2];
+			if (l < 0) l = 0; else if (l > 1) l = 1;
+			const l_ = l + 0.3963377774 * a + 0.2158037573 * b;
+			const m_ = l - 0.1055613458 * a - 0.0638541728 * b;
+			const s_ = l - 0.0894841775 * a - 1.2914855480 * b;
+			const lc = l_ * l_ * l_, mc = m_ * m_ * m_, sc = s_ * s_ * s_;
+			let r = 4.0767416621 * lc - 3.3077115913 * mc + 0.2309699292 * sc;
+			let g = -1.2684380046 * lc + 2.6097574011 * mc - 0.3413193965 * sc;
+			let bl = -0.0041960863 * lc - 0.7034186147 * mc + 1.7076147010 * sc;
+			r = r < 0 ? 0 : r > 1 ? 1 : r; g = g < 0 ? 0 : g > 1 ? 1 : g; bl = bl < 0 ? 0 : bl > 1 ? 1 : bl;
+			out[o] = GAM[(r * K + 0.5) | 0]; out[o + 1] = GAM[(g * K + 0.5) | 0]; out[o + 2] = GAM[(bl * K + 0.5) | 0]; out[o + 3] = al;
+		}
 	}
 
 	/** recolor n pixels: gradient color from the table (Keep lightness: by the pixel's L), mixed with the original by w */
@@ -637,8 +802,10 @@ class ImageGradient {
 		const ip = this.ip;
 		if (this.busy || !ip.bitmap || !ip.ctx) return;
 		const p = this.params();
-		this.buildTable(this.keepL[this.mode]);
-		const table = this.table;   // tables are never changed in place, so this snapshot stays valid
+		const detail = this.detail && p.valid;
+		if (detail) { this.update(); this.buildDelta(this.keepL[this.mode]); }
+		else this.buildTable(this.keepL[this.mode]);
+		const table = this.table, delta = this.delta;   // never changed in place, so this snapshot stays valid
 		const token = ip.token, W = ip.w, H = ip.h, srcCtx = ip.ctx;
 		const name = (ip.title === 'Pasted image' ? 'image' : (ip.title.replace(/\.[^.]*$/, '').replace(/[\\/:*?"<>|]+/g, '_').trim() || 'image')) + '-spectrumstep.png';
 		this.busy = true;
@@ -657,14 +824,17 @@ class ImageGradient {
 				const d = img.data, n = W * h;
 				if (p.valid) {
 					const Tm = new Uint8Array(n), Wm = new Uint8Array(n), Lr = new Uint8Array(n), Lf = new Uint16Array(n);
+					const Lc = detail ? new Float32Array(n) : null, Ac = detail ? new Float32Array(n) : null, Bc = detail ? new Float32Array(n) : null;
 					for (let i = 0, o = 0; i < n; i++, o += 4) {
 						if (d[o + 3] === 0) continue;
 						ImageGradient.oklab(d[o], d[o + 1], d[o + 2], lab);
-						this.lightRow(lab[0], i, Lr, Lf);
+						if (detail) { Lc[i] = lab[0]; Ac[i] = lab[1]; Bc[i] = lab[2]; }
+						else this.lightRow(lab[0], i, Lr, Lf);
 						Tm[i] = Math.round(ImageGradient.tOf(p, lab[0], lab[1], lab[2]) * 255);
 						Wm[i] = Math.round(ImageGradient.wOf(p, lab[1], lab[2]) * 255);
 					}
-					ImageGradient.paintAll(d, d, Tm, Wm, Lr, Lf, table, n);
+					if (detail) ImageGradient.paintDetail(d, d, Tm, Wm, Lc, Ac, Bc, delta, n);
+					else ImageGradient.paintAll(d, d, Tm, Wm, Lr, Lf, table, n);
 				}
 				ctx.putImageData(img, 0, y);
 				await new Promise(r => setTimeout(r, 0));   // pause between the chunks: the page stays responsive
@@ -687,5 +857,11 @@ class ImageGradient {
 ImageGradient.LIN = (() => {
 	const t = new Float32Array(256);
 	for (let i = 0; i < 256; i++) t[i] = srgbChannelToLinear(i / 255);
+	return t;
+})();
+/** linear light (0..1 in 16384 steps) → sRGB byte */
+ImageGradient.GAM = (() => {
+	const t = new Uint8Array(16385);
+	for (let i = 0; i < t.length; i++) t[i] = Math.round(linearChannelToSrgb(i / 16384) * 255);
 	return t;
 })();
