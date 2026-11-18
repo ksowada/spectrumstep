@@ -929,7 +929,7 @@ table.inputs {
 	.settings-half { flex-wrap: wrap; }
 	.settings-half > fieldset.range-setting { flex-basis: 100%; }
 }
-.range-setting input[type="range"]::-webkit-slider-runnable-track {
+.range-setting input[type="range"]::-webkit-slider-runnable-track, .igr-cthr input[type="range"]::-webkit-slider-runnable-track {
 	box-sizing: border-box;
 	background: var(--ui-well);
 	border: 1px solid var(--ui-line);
@@ -937,7 +937,7 @@ table.inputs {
 	box-shadow: var(--ui-sink);
 	height: 8px;
 }
-.range-setting input[type="range"]::-moz-range-track {
+.range-setting input[type="range"]::-moz-range-track, .igr-cthr input[type="range"]::-moz-range-track {
 	box-sizing: border-box;
 	background: var(--ui-well);
 	border: 1px solid var(--ui-line);
@@ -1678,7 +1678,7 @@ input[type="number"]:focus {
 }
 
 /* ── Steps / Overdrive slider knob ── */
-:is(.range-setting, .colorrange) input[type="range"]::-webkit-slider-thumb {
+:is(.range-setting, .colorrange, .igr-cthr) input[type="range"]::-webkit-slider-thumb {
 	-webkit-appearance: none;
 	appearance: none;
 	box-sizing: border-box;
@@ -1691,7 +1691,7 @@ input[type="number"]:focus {
 	box-shadow: var(--slider-knob-shadow);
 	transition: border-color var(--hover-duration) ease;
 }
-:is(.range-setting, .colorrange) input[type="range"]::-moz-range-thumb {
+:is(.range-setting, .colorrange, .igr-cthr) input[type="range"]::-moz-range-thumb {
 	box-sizing: border-box;
 	width: var(--knob-size);
 	height: var(--knob-size);
@@ -1701,15 +1701,15 @@ input[type="number"]:focus {
 	box-shadow: var(--slider-knob-shadow);
 	transition: border-color var(--hover-duration) ease;
 }
-:is(.range-setting, .colorrange) input[type="range"]:active::-webkit-slider-thumb,
-:is(.range-setting, .colorrange) input[type="range"]:focus-visible::-webkit-slider-thumb {
+:is(.range-setting, .colorrange, .igr-cthr) input[type="range"]:active::-webkit-slider-thumb,
+:is(.range-setting, .colorrange, .igr-cthr) input[type="range"]:focus-visible::-webkit-slider-thumb {
 	border-color: var(--btn-select-color);
 }
-:is(.range-setting, .colorrange) input[type="range"]:active::-moz-range-thumb,
-:is(.range-setting, .colorrange) input[type="range"]:focus-visible::-moz-range-thumb {
+:is(.range-setting, .colorrange, .igr-cthr) input[type="range"]:active::-moz-range-thumb,
+:is(.range-setting, .colorrange, .igr-cthr) input[type="range"]:focus-visible::-moz-range-thumb {
 	border-color: var(--btn-select-color);
 }
-:is(.range-setting, .colorrange) input[type="range"]:active {
+:is(.range-setting, .colorrange, .igr-cthr) input[type="range"]:active {
 	transform: none; /* water.css pushes the whole slider down on :active */
 }
 
@@ -1756,11 +1756,11 @@ input[type="number"],
 .gradient-slider-knob:focus-visible {
 	box-shadow: none;
 }
-:is(.range-setting, .colorrange) input[type="range"]::-webkit-slider-thumb {
+:is(.range-setting, .colorrange, .igr-cthr) input[type="range"]::-webkit-slider-thumb {
 	background-clip: padding-box;
 	box-shadow: none;
 }
-:is(.range-setting, .colorrange) input[type="range"]::-moz-range-thumb {
+:is(.range-setting, .colorrange, .igr-cthr) input[type="range"]::-moz-range-thumb {
 	background-clip: padding-box;
 	box-shadow: none;
 }
@@ -2402,9 +2402,55 @@ html.is-docked .cmx-modal-backdrop:not(.dock-popup) { z-index: 1200; }
 #img-canvas.pixelated { image-rendering: pixelated; }
 #igr-canvas { position: absolute; left: 0; top: 0; max-width: none; max-height: none; transform-origin: 0 0; display: block; }
 #igr-canvas.pixelated { image-rendering: pixelated; }
+/* Auto settings popup (AutoPopup): upper left corner of the image area, the picture stays visible */
+#img-auto { padding: 0 10px; white-space: nowrap; }
+.ad-mask { position: absolute; left: 0; top: 0; max-width: none; max-height: none; transform-origin: 0 0; display: block; pointer-events: none; }
+.ad-mask[hidden] { display: none; }
+.ad-pop {
+	position: absolute; left: 8px; top: 8px; z-index: 20;
+	width: min(360px, calc(100% - 16px));
+	max-height: calc(100% - 16px);
+	overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+	box-sizing: border-box;
+	padding: 10px 12px;
+	background: var(--background-body);
+	border: 1px solid var(--border);
+	border-radius: 8px;
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+	cursor: auto;
+	user-select: text; -webkit-user-select: text;
+	touch-action: auto;
+	font-size: 0.9rem;
+}
+.ad-pop [hidden] { display: none !important; }
+.ad-pop[hidden] { display: none; }
+.ad-title { margin: 0 0 8px; font-size: 1rem; }
+.ad-mode-row { display: flex; align-items: center; gap: 10px; }
+.ad-mode-row label { margin: 0; font-weight: 600; color: var(--text-bright); }
+.ad-mode-row select { flex: 1 1 auto; margin: 0; }
+.ad-desc { margin: 6px 0 10px; color: var(--text-muted); }
+.ad-grid { gap: 2px 12px; }
+.ad-grid > label { font-size: 0.85rem; white-space: nowrap; margin-top: 6px; }
+.ad-grid .opt-ctl { margin-top: 6px; }
+.ad-grid .opt-ctl output { min-width: 6ch; }
+.ad-help { grid-column: 1 / -1; color: var(--text-muted); font-size: 0.78rem; line-height: 1.25; }
+.ad-sub { grid-column: 1 / -1; margin-top: 10px; padding-top: 6px; border-top: 1px solid var(--border); font-weight: 600; font-size: 0.8rem; color: var(--text-muted); }
+.ad-dot { display: inline-block; width: 6px; height: 6px; margin-left: 5px; vertical-align: middle; border-radius: 50%; background: var(--btn-select-color); }
+.ad-note { margin: 10px 0 0; padding: 4px 8px; border-radius: 6px; background: rgba(128, 128, 128, 0.16); font-size: 0.82rem; }
+.ad-note.is-error { background: rgba(220, 60, 60, 0.18); }
+.ad-btns { display: flex; align-items: center; gap: 6px; margin-top: 10px; }
+.ad-btns-gap { flex: 1; }
+.ad-btns button { margin: 0; padding: 0 12px; }
+#ad-ok.selected { border-color: var(--btn-select-color); }
+/* automatic Start / End: dashed ring, picked ones solid */
+.img-marker.is-auto .img-marker-ring { border-style: dashed; }
 /* gradient view: toggles show their state like the loupe button */
 .igr-tools button.selected { border-color: var(--btn-select-color); }
 .igr-tools button:disabled { opacity: 0.55; cursor: default; }
+.igr-cthr { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; white-space: nowrap; margin: 0; }
+.igr-cthr[hidden] { display: none; }
+.igr-cthr input[type="range"] { width: 90px; margin: 0; }
+.igr-cthr output { min-width: 4.5ch; font-variant-numeric: tabular-nums; }
 .igr-tools .img-tool-btns > button:not(.icon-only) { padding: 0 10px; white-space: nowrap; }
 #igr-show > button, #igr-mode > button { white-space: nowrap; }
 #igr-mode > button { min-width: calc(8.7ch + 26px); justify-content: center; }   /* the same width for all three modes: the row does not jump while cycling */

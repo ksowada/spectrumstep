@@ -518,9 +518,10 @@ function calcform_cmx_pick(target, hex) {
 	}
 }
 
-/** set Color 1 and Color 2 at once and Overdrive to 0, with one redraw (button Image colors of ImageGradient) */
-function calcform_cmx_setEnds(hex1, hex2) {
-	overdrive.set(0);   // slider and output follow, no callback
+/** set Color 1 and Color 2 at once and Overdrive to 0, with one redraw (button Image colors of ImageGradient);
+ *  keepOverdrive: Overdrive stays (Auto of the pick view) */
+function calcform_cmx_setEnds(hex1, hex2, keepOverdrive = false) {
+	if (!keepOverdrive) overdrive.set(0);   // slider and output follow, no callback
 	[hex1, hex2].forEach((hex, ix) => {
 		inp_cmx_arr[ix].set('c', rgbCorrect(hex).toLowerCase());
 		calcform_cmx_rgb(ix, true);
@@ -1095,6 +1096,18 @@ function calcform_cmx_gradientColors(hex1, hex2) {
 	return { colors, smooth: true };
 }
 
+/** n colors of the plain gradient Color 1 → Color 2 (rel 0..1): continuous, no Steps, no Overdrive, no dragged
+ *  knobs; gradient model and hue way as set (mode Color of ImageGradient) */
+function calcform_cmx_gradientContinuous(n = 256) {
+	const mode = gradientSwitch.value, way = gradientWaySwitch.value;
+	const colors = [];
+	for (let i = 0; i < n; i++) colors.push(getColorAtRel(i / (n - 1), mode, hsl[0], colMode[0], hsl[1], colMode[1], way, rgbh[0], rgbh[1]));
+	return colors;
+}
+
+/** current Overdrive value (0–16) */
+function calcform_cmx_overdrive() { return overdrive ? overdrive.get() : 0; }
+
 function handleGradientSliderMove({ index, pos, point, points }) {
 	const gradientMode = gradientSwitch.value;
 	const gradientWay = gradientWaySwitch.value;
@@ -1283,7 +1296,8 @@ function calcform_cmx_getState() {
 		gradientWay: gradientWaySwitch.value,
 		contrastVisibility: contrastVisibilitySwitch.value,
 		swatchOpts: Object.assign({}, swatchOpts),
-		swatchPos: customPos ? customPos.map(p => Math.round(p * 1000) / 1000) : null
+		swatchPos: customPos ? customPos.map(p => Math.round(p * 1000) / 1000) : null,
+		autoDetect: typeof autoDetectCopy === 'function' ? autoDetectCopy() : undefined
 	};
 }
 function calcform_cmx_applyState(data) {
@@ -1359,6 +1373,7 @@ function calcform_cmx_applyState(data) {
 	if (data.gradientWay) gradientWaySwitch.setValue(data.gradientWay, true);
 	if (data.contrastVisibility) contrastVisibilitySwitch.setValue(data.contrastVisibility, true);
 	if (data.swatchOpts) swatchOptsSet(data.swatchOpts);
+	if (data.autoDetect && typeof autoDetectSet === 'function') autoDetectSet(data.autoDetect);
 	if (data.backgroundMode) backgroundMode = data.backgroundMode;
 	else if (data.theme) backgroundMode = data.theme === 'dark' ? 'black' : 'white';
 	if (data.customBackground) customBackground = data.customBackground;
@@ -1411,6 +1426,8 @@ function calcform_cmx_updateUrl(data) {
 		swatchOptsToParams(params, data.swatchOpts);
 	const sp = swatchPosEncode(data.swatchPos);
 	if (sp) params.set('sp', sp);
+	const ad = typeof autoDetectEncode === 'function' ? autoDetectEncode(data.autoDetect) : '';
+	if (ad) params.set('ad', ad);   // only the mode and the values that differ from the defaults
 	const newUrl = window.location.pathname + '?' + params.toString() + window.location.hash;
 	window.history.replaceState(null, '', newUrl);
 	// the docs page links back with these params, so the colors survive Docs → App
@@ -1419,7 +1436,7 @@ function calcform_cmx_updateUrl(data) {
 function calcform_cmx_getUrlState() {
 	if (!window.location.search || window.location.search.length <= 1) return null;
 	const params = new URLSearchParams(window.location.search);
-	const knownKeys = ['c1', 'm1', 'ch1', 'c2', 'm2', 'ch2', 'im', 'st', 'od', 'gm', 'gd', 'gw', 'cv', 'tc', 'bc', 'th', 'bgm', 'bgc', 'bgs', 'so', 'sx', 'sp'];
+	const knownKeys = ['c1', 'm1', 'ch1', 'c2', 'm2', 'ch2', 'im', 'st', 'od', 'gm', 'gd', 'gw', 'cv', 'tc', 'bc', 'th', 'bgm', 'bgc', 'bgs', 'so', 'sx', 'sp', 'ad'];
 	if (!knownKeys.some(k => params.has(k))) return null;
 
 	const state = calcform_cmx_getState();
@@ -1518,6 +1535,7 @@ function calcform_cmx_getUrlState() {
 	// gradient options: absent in the link means defaults
 		state.swatchOpts = swatchOptsFromParams(params);
 	state.swatchPos = swatchPosDecode(params.get('sp'));
+	if (typeof autoDetectDecode === 'function') state.autoDetect = autoDetectDecode(params.get('ad'));   // absent: defaults
 
 	return state;
 }

@@ -43,6 +43,7 @@
 	<script type="text/javascript" src="js/gradientposslider.js"></script>
 	<script type="text/javascript" src="js/swatchexport.js"></script>
 	<script type="text/javascript" src="js/imagegradient.js"></script>
+	<script type="text/javascript" src="js/autodetect.js"></script>
 	<script type="text/javascript" src="js/imagelibrary.js"></script>
 	<script type="text/javascript" src="js/colorpopup.js"></script>
 	<script type="text/javascript" src="js/imagepicker.js"></script>
@@ -252,6 +253,9 @@
 						<button type="button" class="btn-select img-chip-btn img-chip-sq" id="img-target-back" data-target="back" aria-label="Back">B</button>
 						<button type="button" class="btn-select img-chip-btn img-chip-sq" id="img-target-page" data-target="page" aria-label="Page">P</button>
 					</div>
+					<div class="img-tool-btns view-pick">
+						<button type="button" id="img-auto" aria-haspopup="dialog" aria-expanded="false" aria-controls="ad-pop" data-tooltip="Auto: find two colors of the picture and set them as Color 1 and Color 2. Opens the Auto settings: detection mode and its parameters, with live preview">Auto</button>
+					</div>
 					<span class="img-sep view-pick" aria-hidden="true"></span>
 					<div class="img-group" id="img-sample" role="group" aria-label="Sample size"></div>
 					<span class="img-sep" aria-hidden="true"></span>
@@ -282,7 +286,7 @@
 						</div>
 					</div>
 					<div class="img-tool-btns">
-						<button type="button" id="igr-auto" aria-pressed="true" data-tooltip="Auto: find Start and End from the image. Automatic values follow what covers the most pixels; pick Start and End yourself when you mean other colors">Auto</button>
+						<button type="button" id="igr-auto" aria-pressed="true" aria-haspopup="dialog" aria-expanded="false" aria-controls="ad-pop" data-tooltip="Auto: find Start and End from the image and open the Auto settings (detection mode Vivid, Dominant or Contrast, with live preview). Pressed while Start and End are automatic">Auto</button>
 						<button type="button" id="igr-swap" class="icon-only" aria-label="Swap Start and End" data-tooltip="Swap Start and End: the picture runs the other way along the gradient"><img src="assets/icons/arrows-left-right-solid-full.svg" alt="" class="icon" /></button>
 					</div>
 					<span class="img-sep" aria-hidden="true"></span>
@@ -290,6 +294,8 @@
 						<button type="button" id="igr-keep-l" aria-pressed="false" aria-label="Keep lightness" data-tooltip="Keep lightness: on, every pixel keeps its own lightness and takes only the color of the gradient, so the texture stays. Off, every pixel becomes exactly a gradient color">Lightness</button>
 						<button type="button" id="igr-keep-grey" aria-pressed="false" aria-label="Keep grey" data-tooltip="Keep grey: on, pixels with almost no color stay as they are. Off, they are recolored too">Grey</button>
 						<button type="button" id="igr-detail" aria-pressed="false" aria-label="Keep detail" data-tooltip="Keep detail: on, every pixel keeps its own color and is only shifted by the difference between your gradient and the image colors. With the image colors the picture is exactly the original. Off, every pixel takes a gradient color">Detail</button>
+						<button type="button" id="igr-color" aria-pressed="false" aria-label="Color recolor" data-tooltip="Color: only colorful pixels change; grey and near-grey stay. Every pixel keeps its shading and is shifted in lightness, chroma and hue by the difference between your gradient and the Start → End colors. Overdrive makes the effect reach weaker colors">Color</button>
+						<label class="igr-cthr" id="igr-cthr-box" hidden data-tooltip="Chroma threshold: pixels with less chroma stay unchanged; the effect fades in up to 0.04 above it"><span>Chroma</span><input type="range" id="igr-cthr" min="0" max="0.15" step="0.005" value="0.02" aria-label="Chroma threshold" /><output id="igr-cthr-value">0.020</output></label>
 						<button type="button" id="igr-download" class="icon-only" aria-label="Download the recolored picture as PNG" data-tooltip="Download the recolored picture as PNG in full size (no markers, no gradient)"><img src="assets/icons/download-solid-full.svg" alt="" class="icon" /></button>
 					</div>
 					<span class="img-sep" aria-hidden="true"></span>
@@ -315,7 +321,25 @@
 				<div class="img-checker" id="img-checker"></div>
 				<canvas id="img-canvas"></canvas>
 				<canvas id="igr-canvas"></canvas>
+				<canvas id="ad-mask" class="ad-mask" hidden></canvas>
 				<div class="img-markers" id="img-markers"></div>
+				<!-- Auto settings (AutoPopup): upper left corner of the image area, so the picture stays visible -->
+				<div class="ad-pop" id="ad-pop" role="dialog" aria-labelledby="ad-title" hidden>
+					<h3 class="ad-title" id="ad-title">Auto</h3>
+					<div class="ad-mode-row">
+						<label for="ad-mode">Detection mode</label>
+						<select id="ad-mode"></select>
+					</div>
+					<p class="ad-desc" id="ad-desc"></p>
+					<div class="opt-grid ad-grid" id="ad-params"></div>
+					<p class="ad-note" id="ad-note" role="status" hidden></p>
+					<div class="ad-btns">
+						<button type="button" id="ad-reset" data-tooltip="Reset the parameters of this detection mode to their defaults">Reset</button>
+						<span class="ad-btns-gap"></span>
+						<button type="button" id="ad-cancel" data-tooltip="Back to the colors and settings of before (Esc)">Cancel</button>
+						<button type="button" id="ad-ok" class="selected" data-tooltip="Keep the result and the settings (Enter)">OK</button>
+					</div>
+				</div>
 				<div class="img-loupe" id="img-loupe" hidden><canvas id="img-loupe-canvas" width="121" height="121"></canvas><div class="img-loupe-hex"><span class="img-chip" id="img-loupe-chip"></span><span id="img-loupe-hex"></span></div></div>
 			</div>
 			<input type="file" id="img-file" accept="image/*" hidden />

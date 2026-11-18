@@ -9,7 +9,8 @@
  *
  * Uses from spectrumstep.js: calcform_cmx_pick(), calcform_cmx_current(), showToast(), loadJsonFile(),
  * dockEnter() / dockLeave() / dockClosers, hideTooltip(); from colorplane.js: closeColorPlane(), isColorPlaneOpen();
- * ButtonSelect / ButtonSwitch; ImageGradient; ColorPopup (the chooser of Color 1 / Color 2); ImageLibrary.
+ * ButtonSelect / ButtonSwitch; ImageGradient; ColorPopup (the chooser of Color 1 / Color 2); ImageLibrary;
+ * AutoDetect / AutoPopup (Auto buttons of both views).
  */
 class ImagePicker {
 	constructor() {
@@ -35,6 +36,8 @@ class ImagePicker {
 		this.isOpen = false;
 		this.view = 'pick';            // 'pick' | 'gradient'
 		this.gradient = null;
+		this.detector = null;
+		this.autoPop = null;
 		this.colorPop = null;
 		this.lib = null;
 
@@ -89,8 +92,11 @@ class ImagePicker {
 		Object.keys(this.btns).forEach(v => {
 			if (this.btns[v]) this.btns[v].addEventListener('click', () => this.onViewButton(v));
 		});
+		this.detector = new AutoDetect(this);
 		this.gradient = new ImageGradient(this);
 		this.gradient.init();
+		this.autoPop = new AutoPopup(this);
+		this.autoPop.init();
 		this.colorPop = new ColorPopup(this);
 		this.colorPop.init();
 		$('image-modal-close').addEventListener('click', () => this.close());
@@ -184,6 +190,7 @@ class ImagePicker {
 	/** switch the view of the open popup; image, zoom, pan and all tool states stay */
 	setView(view) {
 		if (!this.isOpen || view === this.view) return;
+		this.autoPop.cancel(false);
 		this.lib.close(false);
 		hideTooltip();
 		this.view = view;
@@ -272,6 +279,7 @@ class ImagePicker {
 	/** hide the popup without touching the state (also used by the dock when the other popup opens) */
 	hide() {
 		if (!this.isOpen) return;
+		this.autoPop.cancel(false);
 		this.lib.close(false);
 		this.colorPop.close(false);   // the box goes back to the app page
 		if (typeof closeColorPlane === 'function') closeColorPlane();
@@ -461,6 +469,8 @@ class ImagePicker {
 		this.canvas.width = 0; this.canvas.height = 0;
 		this.blob = null;
 		this.markers = {};
+		if (this.autoPop) this.autoPop.close();   // a new image: the settings stay, nothing is restored
+		if (this.detector) this.detector.release();
 		if (this.gradient) this.gradient.release();
 		this.markerLayer.replaceChildren();
 		this.hideLoupe();
@@ -611,6 +621,7 @@ class ImagePicker {
 		this.zoomBtn.setAttribute('aria-label', label);
 		this.zoomBtn.dataset.tooltip = label + '. Wheel or pinch zooms, keys + − 0';
 		this.gradient.place(this.tx, this.ty, s);
+		this.autoPop.place(this.tx, this.ty, s);
 		this.placeMarkers();
 	}
 
@@ -845,6 +856,12 @@ class ImagePicker {
 		if (!this.isOpen) return;
 		// an options / export / load / swatch popup on top of this one takes the keys
 		if (document.querySelector('.cmx-modal-backdrop.open:not(#image-modal)')) return;
+		// the Auto popup: Esc cancels, Enter is OK (Enter on one of its buttons clicks that button)
+		if (this.autoPop.isOpen && (e.key === 'Escape' || (e.key === 'Enter' && !(e.target && e.target.tagName === 'BUTTON')))) {
+			e.preventDefault(); e.stopPropagation();
+			if (e.key === 'Escape') this.autoPop.cancel(); else this.autoPop.ok();
+			return;
+		}
 		if (e.key === 'Escape') {
 			// one level per key press: dropdown, 2D color plane, color popup, image popup.
 			// No stopPropagation below the dropdown: the Esc handler of the hex input (restores its text) still runs
@@ -881,7 +898,7 @@ class ImagePicker {
 				: Object.keys(this.markers).map(t => ({ key: t, x: this.markers[t].x, y: this.markers[t].y, mark: this.TARGETS[t].mark }));
 			this.markerLayer.replaceChildren(...list.map(mk => {
 				const m = document.createElement('div');
-				m.className = 'img-marker';
+				m.className = 'img-marker' + (mk.auto ? ' is-auto' : '');
 				m.dataset.t = mk.key;
 				m.dataset.x = mk.x;
 				m.dataset.y = mk.y;
@@ -918,6 +935,12 @@ class ImagePicker {
 		});
 		this.gradient.refreshChips();
 		if (this.colorPop) this.colorPop.refresh();   // after every calcform_cmx_dyna(): the swatches were rebuilt
+	}
+
+	/** the auto detection settings were replaced (preset, JSON, URL): popup controls and automatic values follow */
+	autoSettingsChanged() {
+		if (this.autoPop.isOpen) this.autoPop.sync();
+		this.gradient.invalidateAuto();
 	}
 
 	/** called at the end of calcform_cmx_dyna(): the gradient view follows the gradient */
