@@ -10,8 +10,9 @@ Key features include interactive multi-position swatch sliders, 2D color plane p
 
 Available scripts:
 
-- `npm start` — serve the project locally at `http://127.0.0.1:3000` using Python 3.
-- `npm run build` — create a deployable `dist/` folder containing the app, documentation, styles, scripts, and assets.
+- `npm run dev` — start the Vite dev server.
+- `npm run deploy` — build with Vite into the website's `content/spectrumstep/` folder (emptied first).
+- `npm run preview` — serve the last build locally.
 
 ## requirements
 - Browser support: the tokens use CSS light-dark(), which needs Chrome 123, Firefox 120 or Safari 17.5 and newer.
