@@ -371,7 +371,3 @@ export class GradientPosSlider {
 		return this.points.map(p => p.pos);
 	}
 }
-
-if (typeof module !== 'undefined' && module.exports) {
-	module.exports = GradientPosSlider;
-}
