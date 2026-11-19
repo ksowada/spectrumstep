@@ -9,12 +9,13 @@ function getFloatOfText(preis) {
   preis = parseFloat(preis);
   return isNaN(preis) ? 0 : preis;
 }
-function round(wert, decimals) {
+var decimalsStd; // was an implicit global (strict mode)
+export function round(wert, decimals) {
   decimalsStd = (decimals !== undefined) ? decimals : -2;
   return Math.round10(wert, decimalsStd);
 }
 // force number bounds min max
-function bound(v,vmin,vmax) {
+export function bound(v,vmin,vmax) {
   if (v < vmin) return vmin;
   if (v > vmax) return vmax;
   return v;
@@ -44,7 +45,7 @@ function growth(val, pow) {
  * @param max exclusive maximum number
  * @returns {number} integer range 0..max-1
  */
-function randomInt(max) {
+export function randomInt(max) {
   return Math.floor(Math.random() * max);
 }
 function getTextOfFloat(wert) {
@@ -53,7 +54,7 @@ function getTextOfFloat(wert) {
   return wert;
 }
 // format number with decimals; trims redundant trailing zeros if clean integer
-function getTextOfRound(wert, decimals) {
+export function getTextOfRound(wert, decimals) {
   decimals = (decimals !== undefined) ? decimals : 0;
   if (isNaN(wert)) return '';
   var fixed = Number.parseFloat(wert).toFixed(-decimals);
@@ -82,6 +83,7 @@ function getTimeTextOfMin (wert,excludePrefix) {
   if (min.length==1) min = "0" + min;
   return prefix + parseInt(hour)+":"+min;
 }
+var colorText; // was an implicit global (strict mode)
 function setColoredRelativeTimeOfMin (wert, comp, invertColor) {
   wert = parseInt(wert);
   if (wert>0 && !invertColor) colorText = "green";
@@ -112,7 +114,7 @@ function getBoundOfInput(formName,inputName,min,max) {
   document[formName][inputName].value = getTextOfFloat(bounded);
   return bounded;
 }
-function combineToId(args) {
+export function combineToId(args) {
   var id = args[0];
   for (var i=1;i<args.length;i++) {
     id += '-'+args[i];
@@ -192,7 +194,7 @@ function hueBound(hue) {
   if (hue < 0) hue += 1;
   return hue;
 }
-function rgbCorrect(value) {
+export function rgbCorrect(value) {
   if (typeof value !== 'string') return '#000000';
   value = value.trim();
   // 1. Remove leading '#' if present
@@ -222,7 +224,7 @@ function rgbCorrect(value) {
  *
  * from https://stackoverflow.com/questions/2353211/hsl-to-rgb-color-conversion
  */
-function hslToRgb() {
+export function hslToRgb() {
   let h, s, l
   if (arguments.length===3) {
     [h,s,l] = arguments
@@ -257,7 +259,7 @@ function hslToRgb() {
  * @param   {Array}  args   [h, s, v]
  * @return  {Array}         The RGB representation [r, g, b]
  */
-function hsvToRgb(args){
+export function hsvToRgb(args){
   var h = args[0];
   var s = args[1];
   var v = args[2];
@@ -291,7 +293,7 @@ function hsvToRgb(args){
  * @param   {number}  b       The blue color value
  * @return  {Array}           The HSL representation
  */
-function rgbToHsl(args, fallbackHue){
+export function rgbToHsl(args, fallbackHue){
   var r = args[0];
   var g = args[1];
   var b = args[2];
@@ -325,7 +327,7 @@ function rgbToHsl(args, fallbackHue){
  * @param   {number} [fallbackHue] Optional hue to preserve when achromatic
  * @return  {Array}         The HSV representation [h, s, v]
  */
-function rgbToHsv(args, fallbackHue){
+export function rgbToHsv(args, fallbackHue){
   var r = args[0];
   var g = args[1];
   var b = args[2];
@@ -355,7 +357,7 @@ function rgbToHsv(args, fallbackHue){
  * @param {string} hex hex version of RGB Color, may be with leading # 
  * @returns {number[]} array with 0..255 per color
  */
-function hexToRgb(hex) {
+export function hexToRgb(hex) {
   if (!hex || typeof hex !== 'string') return [0, 0, 0];
   hex = hex.trim();
   if (hex.charAt(0)=='#') hex = hex.substr(1);
@@ -371,7 +373,7 @@ function hexToRgb(hex) {
 }
 /** convert array of r,g,b into hexcolor
  * @param {number[]} args r,g,b given as integer from 0..255 */
-function rgbToColor(args) {
+export function rgbToColor(args) {
   var hexString = '';
   for (var i in args) {
     var hex = Math.round(bound(args[i], 0, 255)).toString(16); // channels may be fractional (0..1 value format)
@@ -417,10 +419,10 @@ function interpolate(r,x1,x2,hue) {
     return hueBounded;
   }
 }
-function srgbChannelToLinear(c) {
+export function srgbChannelToLinear(c) {
   return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
 }
-function linearChannelToSrgb(c) {
+export function linearChannelToSrgb(c) {
   return c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055;
 }
 function oklabToLinearSrgb(L, a, b) {
@@ -447,7 +449,7 @@ function isLinearRgbInGamut(rgbLin) {
  * Out-of-gamut colors are gamut-mapped by reducing chroma (scaling a and b equally
  * while preserving lightness L and hue angle) until the color fits within sRGB.
  */
-function oklabToRgb() {
+export function oklabToRgb() {
   var L, a, b;
   if (arguments.length === 3) {
     L = arguments[0]; a = arguments[1]; b = arguments[2];
@@ -483,7 +485,7 @@ function oklabToRgb() {
 /**
  * Converts an sRGB color [r, g, b] in [0..255] to OKLab [L, a, b] (L in [0, 1]).
  */
-function rgbToOklab(args) {
+export function rgbToOklab(args) {
   var r = srgbChannelToLinear(args[0] / 255);
   var g = srgbChannelToLinear(args[1] / 255);
   var b = srgbChannelToLinear(args[2] / 255);
@@ -506,7 +508,7 @@ function rgbToOklab(args) {
  * Converts an OKLCH color [L, C, h] (L in [0, 1], C >= 0, h in [0, 1]) to sRGB [0..255]
  * using chroma reduction gamut mapping when out of sRGB gamut.
  */
-function oklchToRgb() {
+export function oklchToRgb() {
   var L, C, h;
   if (arguments.length === 3) {
     L = arguments[0]; C = arguments[1]; h = arguments[2];
@@ -538,14 +540,14 @@ function rgbToOklch(args, fallbackHue) {
   }
   return [L, C, h];
 }
-function colorConvertFromRgb(mode, rgb, fallbackHue) {
+export function colorConvertFromRgb(mode, rgb, fallbackHue) {
   if (mode==='RGB') return rgb;
   if (mode==='HSL') return rgbToHsl(rgb, fallbackHue);
   if (mode==='HSV') return rgbToHsv(rgb, fallbackHue);
   if (mode==='Oklab') return rgbToOklab(rgb);
   if (mode==='Oklch') return rgbToOklch(rgb, fallbackHue);
 }
-function colorConvertToRgb(mode, col) {
+export function colorConvertToRgb(mode, col) {
   if (mode==='RGB') return col;
   if (mode==='HSL') return hslToRgb(col);
   if (mode==='HSV') return hsvToRgb(col);
@@ -602,7 +604,7 @@ function getRGBColors(args) {
  *   - array in the units of its own mode: RGB 0..255, HSL/HSV [h,s,x] 0..1, Oklab [L,a,b], Oklch [L,C,h]
  * or (old style) rgb1, rgb2 as array 0..255
  * give out hex rgb with leading # for css user */
-function getColors(args) {
+export function getColors(args) {
   var mode = args.mode || 'RGB';
   var hueWay = args.hueWay || 'shorter';
   args.len = parseInt(args.len);
@@ -746,7 +748,7 @@ function getColors(args) {
 /**
  * Calculates a single color at relative position rel in given mode between c1 and c2.
  */
-function getColorAtRel(rel, mode, c1, c1Mode, c2, c2Mode, hueWay, c1Hex, c2Hex) {
+export function getColorAtRel(rel, mode, c1, c1Mode, c2, c2Mode, hueWay, c1Hex, c2Hex) {
   if (Math.abs(rel) < 1e-5 && c1Hex) return c1Hex;
   if (Math.abs(rel - 1) < 1e-5 && c2Hex) return c2Hex;
   if (Math.abs(rel) < 1e-5 && typeof c1 === 'string') return c1;
@@ -858,7 +860,7 @@ function relativeLuminance([r, g, b]) {
 // console.log(result.largeTextAA);    // true/false
 // console.log(result.normalTextAAA);  // true/false
 // console.log(result.largeTextAAA);   // true/false
-function getContrastInfo(color1, color2) {
+export function getContrastInfo(color1, color2) {
   const L1 = relativeLuminance(color1);
   const L2 = relativeLuminance(color2);
 

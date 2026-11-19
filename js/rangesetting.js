@@ -1,5 +1,5 @@
 
-class RangeSetting {
+export class RangeSetting {
     constructor(id, callback, tooltip = undefined, format = undefined) {
         // Optional display formatter for the output (e.g. last tick shown as ∞)
         this.format = typeof format === 'function' ? format : (v) => v;

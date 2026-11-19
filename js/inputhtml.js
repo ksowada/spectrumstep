@@ -1,3 +1,5 @@
+import { bound, combineToId, getTextOfRound, rgbCorrect, round } from './calcs.js';
+import { activeTooltipTarget, hideTooltip, positionTooltip, setActiveTooltipTarget } from './spectrumstep.js';
 /** this unit represents a table of unit input 
  *  - it has following cells:
  * 		- name
@@ -9,7 +11,8 @@
  * 		- el 			this is a div id
  * 		- callbackName called when value changes, give following args (callbackArgs: used for ix for multiple instances of table, true when range input changes)
 */
-function InputHtml(args) {
+var html_checked; // was an implicit global (strict mode)
+export function InputHtml(args) {
 
   // copy args into this
   for (var arg in args) {
@@ -24,6 +27,7 @@ function InputHtml(args) {
   /** init module and print out HTML  */
   this.init = function () {
     var html = '<table class="inputs"><tbody>';
+    var handlers = []; // event listeners added after the HTML is in place (were inline on* attributes)
     var callAtInit = (this.callAtInit === undefined) ? 'true' : this.callAtInit;
     for (var varName in this.params) {
       var param = this.params[varName];
@@ -41,19 +45,22 @@ function InputHtml(args) {
       var html_range = '<td></td>';
 
       var callbackName = (param.callbackName !== undefined) ? param.callbackName : this.callbackName;
-      var html_oninput = this.obj + '.inputCall(' + callbackName + ',' + this.callbackArgs + ',\'' + varName+'\'' + ',\'' + param.type+'\'';
+      var on = function (id, event, rangeInput) { handlers.push({ id: id, event: event, callbackName: callbackName, varName: varName, type: param.type, rangeInput: rangeInput }); };
       if (param.dir=='output') {
         html += html_name + html_range + '<td class="form-value"><input id="' + combineToId([this.el, varName]) + '" class="form-control" readonly="readonly" value="' + param.value + '"/></td>' + html_unit;
       } else {
         switch (param.type) {
           case 'number':
             if (param.min !== undefined) {
-              html_range = '<td class="form-value"><input id="' + combineToId([this.el, varName, 'range']) + '" class="form-control" type="range" step="' + param.rangeStep + '" value="' + param.value + '" min="' + param.min + '" max="' + param.max + '" oninput="'+html_oninput+',true)"/></td>';
+              html_range = '<td class="form-value"><input id="' + combineToId([this.el, varName, 'range']) + '" class="form-control" type="range" step="' + param.rangeStep + '" value="' + param.value + '" min="' + param.min + '" max="' + param.max + '"/></td>';
+              on(combineToId([this.el, varName, 'range']), 'input', true);
             }
-            html += html_name + html_range + '<td class="form-value"><input id="' + combineToId([this.el, varName]) + '" class="form-control" type="number" step="' + param.step + '" value="' + param.value + '" oninput="'+html_oninput+',false)"/></td>' + html_unit;
+            html += html_name + html_range + '<td class="form-value"><input id="' + combineToId([this.el, varName]) + '" class="form-control" type="number" step="' + param.step + '" value="' + param.value + '"/></td>' + html_unit;
+            on(combineToId([this.el, varName]), 'input', false);
             break;
           case 'text':
-            html += html_name + html_range + '<td class="form-value"><input id="' + combineToId([this.el, varName]) + '" class="form-control" value="' + param.value + '" onchange="'+html_oninput+',false)"/></td>' + html_unit;
+            html += html_name + html_range + '<td class="form-value"><input id="' + combineToId([this.el, varName]) + '" class="form-control" value="' + param.value + '"/></td>' + html_unit;
+            on(combineToId([this.el, varName]), 'change', false);
             break;
           case 'color':
             param.value = rgbCorrect(param.value);
@@ -64,20 +71,24 @@ function InputHtml(args) {
             break;
           case 'button':
           case 'popup':
-              html += html_name + html_range + '<td class="form-value"><input id="' + combineToId([this.el, varName]) + '" class="form-button trigger" type="button" value="' + param.value + '" onclick="'+html_oninput+',false)"/></td>' + html_unit;
+              html += html_name + html_range + '<td class="form-value"><input id="' + combineToId([this.el, varName]) + '" class="form-button trigger" type="button" value="' + param.value + '"/></td>' + html_unit;
+              on(combineToId([this.el, varName]), 'click', false);
               break;
           case 'range':
-            html += html_name + html_range + '<td class="form-value"><input id="' + combineToId([this.el, varName]) + '" class="form-control" type="range" step="' + param.step + '" value="' + param.value + '" min="' + param.min + '" max="' + param.max + '" oninput="'+html_oninput+',false)"/></td>' + html_unit;
+            html += html_name + html_range + '<td class="form-value"><input id="' + combineToId([this.el, varName]) + '" class="form-control" type="range" step="' + param.step + '" value="' + param.value + '" min="' + param.min + '" max="' + param.max + '"/></td>' + html_unit;
+            on(combineToId([this.el, varName]), 'input', false);
             break;
           case 'checkbox':
             html_checked =  (param.value) ? 'checked="checked" ' : '';
-            html += '<td colspan="4"><input id="' + combineToId([this.el, varName]) + '" class="form-check-input" type="checkbox" '+html_checked+' oninput="'+html_oninput+',false)"/><label class="form-check-label">'+param.name+'</label></td>';
+            html += '<td colspan="4"><input id="' + combineToId([this.el, varName]) + '" class="form-check-input" type="checkbox" '+html_checked+'/><label class="form-check-label">'+param.name+'</label></td>';
+            on(combineToId([this.el, varName]), 'input', false);
             break;
           case 'output':
             html += html_name + html_range + '<td class="form-value"><input id="' + combineToId([this.el, varName]) + '" class="form-control" readonly="readonly" value="' + param.value + '" /></td>' + html_unit;
             break;
           case 'select':
-            html += html_name + '<td class="form-value" colspan="2"><select id="' + combineToId([this.el, varName]) + '" class="form-control" oninput="'+html_oninput+',false)">';
+            html += html_name + '<td class="form-value" colspan="2"><select id="' + combineToId([this.el, varName]) + '" class="form-control">';
+            on(combineToId([this.el, varName]), 'input', false);
             for (var i in param.values) {
               html += '<option>' + param.values[i] + '</option>';
             }
@@ -96,16 +107,14 @@ function InputHtml(args) {
     html += '</table>';
     document.getElementById(this.el).innerHTML = html;
 
-    // add a function to calling obj to remember if it was range Input
-    // handle when obj is array
-    if (this.obj.endsWith(']')) {
-      var arrIx = this.obj.indexOf('[');
-      var objName = this.obj.substr(0, arrIx);
-      var objIx = this.obj.substr(arrIx+1, 1);
-      window[objName][objIx]['inputCall'] = this.clickEvent;
-    } else {
-      window[this.obj]['inputCall'] = this.clickEvent;
-    }
+    // event listeners in place of the former inline on* attributes (same order: before the listeners below)
+    var self = this;
+    var callbackArgs = this.callbackArgs;
+    handlers.forEach(function (h) {
+      document.getElementById(h.id).addEventListener(h.event, function () {
+        self.clickEvent(h.callbackName, callbackArgs, h.varName, h.type, h.rangeInput);
+      });
+    });
 
     for (var k in this.params) {
       var tip = (this.tooltips && this.tooltips[k]) || this.params[k].tooltip;
@@ -139,7 +148,7 @@ function InputHtml(args) {
     el.dataset.tooltip = message;
     if (typeof positionTooltip === 'function') {
       positionTooltip(el);
-      window.activeTooltipTarget = el;
+      setActiveTooltipTarget(el);
     }
   }
   this.clearInvalid = function (el) {
@@ -147,7 +156,7 @@ function InputHtml(args) {
     el.classList.remove('is-invalid');
     el.setAttribute('aria-invalid', 'false');
     if (el.dataset.originalTooltip) el.dataset.tooltip = el.dataset.originalTooltip;
-    if (typeof hideTooltip === 'function' && window.activeTooltipTarget === el) hideTooltip();
+    if (typeof hideTooltip === 'function' && activeTooltipTarget === el) hideTooltip();
   }
   /** while typing the text is left alone; a valid entry is normalised when the field is left (or on Enter),
    *  an erroneous one stays as typed and keeps its red border */
@@ -162,12 +171,12 @@ function InputHtml(args) {
         setTimeout(function () {
           if (el.classList.contains('is-invalid') && typeof positionTooltip === 'function') {
             positionTooltip(el);
-            window.activeTooltipTarget = el;
+            setActiveTooltipTarget(el);
           }
         }, 20);
         if (el._invalidTipTimeout) clearTimeout(el._invalidTipTimeout);
         el._invalidTipTimeout = setTimeout(function () {
-          if (window.activeTooltipTarget === el && document.activeElement !== el && typeof hideTooltip === 'function') hideTooltip();
+          if (activeTooltipTarget === el && document.activeElement !== el && typeof hideTooltip === 'function') hideTooltip();
         }, 2800);
         return;
       }
@@ -187,12 +196,11 @@ function InputHtml(args) {
     });
   }
   this.clickEvent = function (callbackName, callbackArgs, varName, paramtype, rangeInput) {
-    callbackName = callbackName.name;
     this.rangeInput = rangeInput; // just a bit to remember if it was range Input
     this.activeVar = varName;     // which input is being edited during the callback
     // spin buttons / arrow keys fire 'input' without inputType: then the text may be normalised at once
     this.stepInput = !(window.event && window.event.inputType);
-    window[callbackName](callbackArgs);
+    this.callbacks[callbackName](callbackArgs);
     this.activeVar = undefined;
     this.stepInput = false;
     if (paramtype=='popup') {
@@ -363,7 +371,7 @@ function InputHtml(args) {
           if (textEl.dataset.originalTooltip) {
             textEl.dataset.tooltip = textEl.dataset.originalTooltip;
           }
-          if (typeof hideTooltip === 'function' && window.activeTooltipTarget === textEl) {
+          if (typeof hideTooltip === 'function' && activeTooltipTarget === textEl) {
             hideTooltip();
           }
         }
@@ -416,10 +424,10 @@ function InputHtml(args) {
     this.rangeInput = !!isRange;
     if (typeof callbackName === 'function') {
       callbackName(this.callbackArgs);
-    } else if (typeof window[callbackName] === 'function') {
-      window[callbackName](this.callbackArgs);
-    } else if (typeof callbackName === 'object' && callbackName.name && typeof window[callbackName.name] === 'function') {
-      window[callbackName.name](this.callbackArgs);
+    } else if (typeof this.callbacks[callbackName] === 'function') {
+      this.callbacks[callbackName](this.callbackArgs);
+    } else if (typeof callbackName === 'object' && callbackName.name && typeof this.callbacks[callbackName.name] === 'function') {
+      this.callbacks[callbackName.name](this.callbackArgs);
     }
     this.rangeInput = false;
   }
@@ -459,7 +467,7 @@ function InputHtml(args) {
         textEl.classList.remove('is-invalid');
         textEl.setAttribute('aria-invalid', 'false');
         textEl.dataset.tooltip = origTip;
-        if (typeof hideTooltip === 'function' && window.activeTooltipTarget === textEl) {
+        if (typeof hideTooltip === 'function' && activeTooltipTarget === textEl) {
           hideTooltip();
         }
 
@@ -473,13 +481,13 @@ function InputHtml(args) {
         textEl.dataset.tooltip = 'invalid entry';
         if (typeof positionTooltip === 'function') {
           positionTooltip(textEl);
-          window.activeTooltipTarget = textEl;
+          setActiveTooltipTarget(textEl);
         }
       } else {
         textEl.classList.remove('is-invalid');
         textEl.setAttribute('aria-invalid', 'false');
         textEl.dataset.tooltip = origTip;
-        if (typeof hideTooltip === 'function' && window.activeTooltipTarget === textEl) {
+        if (typeof hideTooltip === 'function' && activeTooltipTarget === textEl) {
           hideTooltip();
         }
       }
@@ -499,7 +507,7 @@ function InputHtml(args) {
         textEl.classList.remove('is-invalid');
         textEl.setAttribute('aria-invalid', 'false');
         textEl.dataset.tooltip = origTip;
-        if (typeof hideTooltip === 'function' && window.activeTooltipTarget === textEl) {
+        if (typeof hideTooltip === 'function' && activeTooltipTarget === textEl) {
           hideTooltip();
         }
       } else {
@@ -511,14 +519,14 @@ function InputHtml(args) {
           if (textEl.classList.contains('is-invalid')) {
             if (typeof positionTooltip === 'function') {
               positionTooltip(textEl);
-              window.activeTooltipTarget = textEl;
+              setActiveTooltipTarget(textEl);
             }
           }
         }, 20);
 
         if (textEl._invalidTipTimeout) clearTimeout(textEl._invalidTipTimeout);
         textEl._invalidTipTimeout = setTimeout(function () {
-          if (window.activeTooltipTarget === textEl && document.activeElement !== textEl) {
+          if (activeTooltipTarget === textEl && document.activeElement !== textEl) {
             if (typeof hideTooltip === 'function') hideTooltip();
           }
         }, 2800);
@@ -544,7 +552,7 @@ function InputHtml(args) {
       textEl.classList.remove('is-invalid');
       textEl.setAttribute('aria-invalid', 'false');
       textEl.dataset.tooltip = getOrigTooltip();
-      if (typeof hideTooltip === 'function' && window.activeTooltipTarget === textEl) {
+      if (typeof hideTooltip === 'function' && activeTooltipTarget === textEl) {
         hideTooltip();
       }
       self.triggerColorCallback(varName, true);

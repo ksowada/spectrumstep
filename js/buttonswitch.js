@@ -1,4 +1,5 @@
-class ButtonSwitch {
+import { updateActiveTooltip } from './spectrumstep.js';
+export class ButtonSwitch {
     /**
      * @param {HTMLTableCellElement} cell
      * @param {string[]} texte

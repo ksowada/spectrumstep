@@ -1,9 +1,11 @@
+import { bound, colorConvertToRgb, combineToId, rgbCorrect, round } from './calcs.js';
+import { calcform_cmx_hsl, channelLabelsForMode, channelTooltips, cmpDef, colMode, hideTooltip, hsl, hslKeys, inp_cmx_arr, inp_cmx_ids, rgbh, updateActiveTooltip } from './spectrumstep.js';
 /**
  * 2D Color Plane Popup for SpectrumStep
  * Opens directly below the selected color component row with the exact width
  * of the row's range slider and a fixed height that never overlaps the gradient swatches.
  */
-(function () {
+export const { initColorPlaneButtons, updateColorPlaneButtons, refreshActiveColorPlane, closeColorPlane, isColorPlaneOpen } = (function () {
 	var activeState = null; // { ix: number, fixedIdx: number, btn: HTMLButtonElement }
 	var popupEl = null;
 	var canvasEl = null;
@@ -436,9 +438,11 @@
 		}
 	}
 
-	window.initColorPlaneButtons = initColorPlaneButtons;
-	window.updateColorPlaneButtons = updateColorPlaneButtons;
-	window.refreshActiveColorPlane = refreshActiveColorPlane;
-	window.closeColorPlane = closeColorPlane;
-	window.isColorPlaneOpen = function () { return !!activeState; };
+	return {
+		initColorPlaneButtons: initColorPlaneButtons,
+		updateColorPlaneButtons: updateColorPlaneButtons,
+		refreshActiveColorPlane: refreshActiveColorPlane,
+		closeColorPlane: closeColorPlane,
+		isColorPlaneOpen: function () { return !!activeState; }
+	};
 })();

@@ -1,3 +1,14 @@
+import { ButtonSelect } from './buttonselect.js';
+import { RangeSetting } from './rangesetting.js';
+import { ButtonSwitch } from './buttonswitch.js';
+import { Storage } from './storage.js';
+import { InputHtml } from './inputhtml.js';
+import { bound, colorConvertFromRgb, colorConvertToRgb, combineToId, getColorAtRel, getColors, getContrastInfo, getTextOfRound, hexToRgb, hslToRgb, hsvToRgb, oklabToRgb, oklchToRgb, randomInt, rgbCorrect, rgbToColor, rgbToHsl, round } from './calcs.js';
+import { initColorPlaneButtons, refreshActiveColorPlane, updateColorPlaneButtons } from './colorplane.js';
+import { GradientPosSlider } from './gradientposslider.js';
+import { closeOptionsModal, escapeHtml, exportScreenImage, initSwatchModals, openGradientExport, openSwatchExport, swatchOpts, swatchOptsFromParams, swatchOptsSet, swatchOptsToParams, swatchPosDecode, swatchPosEncode, swatchText } from './swatchexport.js';
+import { autoDetectCopy, autoDetectDecode, autoDetectEncode, autoDetectSet } from './autodetect.js';
+import { ImagePicker } from './imagepicker.js';
 var hslInit = false; // hsl initialition possible
 var params_cmx = {
 	c: {
@@ -41,31 +52,31 @@ const channelInfoForMode = {
 		{ name: 'Hue (h)', desc: 'OKLCH perceptual hue angle', ends: 'one full turn of the perceptual hue circle' }
 	]
 };
-const channelLabelsForMode = {
+export const channelLabelsForMode = {
 	HSL: ['H', 'S', 'L'],
 	RGB: ['R', 'G', 'B'],
 	HSV: ['H', 'S', 'V'],
 	Oklab: ['l', 'a', 'b'],
 	Oklch: ['l', 'c', 'h']
 };
-const inp_cmx_ids = ['form-cmx-0','form-cmx-1']
-var inp_cmx_arr = [];
+export const inp_cmx_ids = ['form-cmx-0','form-cmx-1']
+export var inp_cmx_arr = [];
 var rgb = [[], []]
-var rgbh = ['#3388ee','#ee22aa'];
+export var rgbh = ['#3388ee','#ee22aa'];
 const defaultBackgroundColor = '#9c2bee';
 var hslPreArr = [[200, 60, 70],[140, 90, 70]];
-var hsl = [[],[]];
+export var hsl = [[],[]];
 let steps = undefined;
 /** Last tick of the Steps slider: displayed as ∞ and switches to the continuous CSS gradient view */
 const STEPS_INFINITE = 17;
 const STEPS_MAX_DISCRETE = 16;
 let overdrive = undefined;
-var _textColor = undefined;
-var _backColor = undefined;
+export var _textColor = undefined;
+export var _backColor = undefined;
 let gradientSlider = undefined;
 let currentRelRange = { relStart: 0, relEnd: 1 };
 let currentSwatchRels = [];   // position rel of every swatch (overdrive and dragged knobs included)
-var currentSwatches = [];
+export var currentSwatches = [];
 /** knob positions (0..1, displayed order) dragged by the user; null = default even spacing.
  *  Valid only for the gradient they were made on (customSig), any other gradient change drops them */
 var customPos = null;
@@ -73,7 +84,7 @@ var customSig = null;
 var pendingSwatchPos = null;   // positions from a loaded state, adopted by the next calcform_cmx_dyna()
 var lastGradSig = null;
 /** what the continuous gradient shows: css text, axis and the interpolation range of its ends */
-var currentGradient = null;
+export var currentGradient = null;
 var stateSyncTimer = null;
 /** Value formats ("color-component-input-mode") per color space.
  *  The engine keeps every color in hsl[ix] in its internal scale (HSL/HSV 0..1,
@@ -119,7 +130,7 @@ const cmpModeDefault = () => ({ HSL: 0, RGB: 0, HSV: 0, Oklab: 0, Oklch: 0 });
 var inputMode = [cmpModeDefault(), cmpModeDefault()];
 var cmpRingTurn = [0, 0];
 /** active value format of color ix (or of another color space of that color) */
-function cmpDef(ix, mode) {
+export function cmpDef(ix, mode) {
 	mode = mode || colMode[ix];
 	const list = cmpModesForMode[mode] || cmpModesForMode.HSL;
 	return list[inputMode[ix][mode]] || list[0];
@@ -141,7 +152,7 @@ function cmpEngineText(mode, def, i) {
 	return 'Normalised float, passed to the engine unchanged (no scaling)';
 }
 /** tooltips (name / range / input) of the 3 components of color ix for its active value format */
-function channelTooltips(ix) {
+export function channelTooltips(ix) {
 	const mode = colMode[ix];
 	const def = cmpDef(ix, mode);
 	const list = cmpModesForMode[mode];
@@ -184,11 +195,11 @@ function cmpModesApply(im) {
 		if (Number.isInteger(v) && v >= 0 && v < cmpModesForMode[mode].length) inputMode[ix][mode] = v;
 	}));
 }
-const hslKeys = ['h','s','l']
-var colMode = ['HSL','HSL']
+export const hslKeys = ['h','s','l']
+export var colMode = ['HSL','HSL']
 const colModes = ['HSL', 'RGB', 'HSV', 'Oklab', 'Oklch']
-var gradientSwitch = undefined;
-var colModeSwitch = [undefined,undefined];
+export var gradientSwitch = undefined;
+export var colModeSwitch = [undefined,undefined];
 var storage = new Storage({ unit: 'color-mixer', storageEn: true,
 	inputLoadId:'load-input', btnLoadId:'load-btn',
 	inputSaveId:'save-input', btnSaveId:'save-btn',
@@ -212,8 +223,8 @@ function syncPickerColor() {
 var backgroundDraft = null;
 var textColorSelect = undefined;
 var backColorSelect = undefined;
-var gradientDirectionSwitch = undefined;
-var gradientWaySwitch = undefined;
+export var gradientDirectionSwitch = undefined;
+export var gradientWaySwitch = undefined;
 var contrastVisibilitySwitch = undefined;
 var cmxStateReady = false;
 const urlWayMap = {
@@ -264,7 +275,7 @@ function initThemeSwitch() {
 	}));
 	renderBackgroundChoice();
 }
-function getThemeForColor(color) {
+export function getThemeForColor(color) {
 	const ctx = document.createElement('canvas').getContext('2d'); ctx.fillStyle = color;
 	const normalized = ctx.fillStyle;
 	let rgb;
@@ -337,7 +348,7 @@ function commitBackgroundModal() {
  * bottom (right / left) or at the right edge (down / up), so the result stays visible. Placeholders keep
  * the page from jumping, the page scroll is locked. The popup area is the viewport minus --dock-top,
  * --dock-bottom and --dock-right. */
-var imagePicker = null;
+export var imagePicker = null;
 var dockOwner = null;           // 'image' | 'options' | null
 var dockScrollY = 0;
 var dockObserver = null;
@@ -393,13 +404,13 @@ function dockRelease() {
 	window.scrollTo(0, dockScrollY);
 }
 /** move an element into a slot; a comment node marks its place, so adoptBack() returns it to the exact spot */
-function adoptInto(el, slot) {
+export function adoptInto(el, slot) {
 	const mark = document.createComment('adopt');
 	el.parentNode.insertBefore(mark, el);
 	slot.appendChild(el);
 	return { el, mark };
 }
-function adoptBack(entry) {
+export function adoptBack(entry) {
 	if (!entry || !entry.mark.parentNode) return;
 	entry.mark.parentNode.insertBefore(entry.el, entry.mark);
 	entry.mark.remove();
@@ -423,8 +434,8 @@ function dockAdoptControls(on) {
 	}
 }
 /** a popup opens: it closes the other one (which keeps its state) and docks the page */
-var dockOptionsOnImage = false;   // the options popup lies over the image popup, which stays open
-function dockEnter(owner) {
+export var dockOptionsOnImage = false;   // the options popup lies over the image popup, which stays open
+export function dockEnter(owner) {
 	const prev = dockOwner;
 	if (owner === 'options' && prev === 'image') {
 		dockOptionsOnImage = true;   // layered: the image popup (and its adopted controls) stay as they are
@@ -438,7 +449,7 @@ function dockEnter(owner) {
 	dockMeasure();
 	alignGradientSlider();
 }
-function dockLeave(owner) {
+export function dockLeave(owner) {
 	if (owner === 'options' && dockOptionsOnImage) {
 		dockOptionsOnImage = false;
 		if (imagePicker && imagePicker.colorPop) imagePicker.colorPop.refresh();
@@ -473,7 +484,7 @@ function initDock() {
 }
 
 /** the color a picker target currently has (lowercase #rrggbb) */
-function calcform_cmx_current(target) {
+export function calcform_cmx_current(target) {
 	const low = c => rgbCorrect(c).toLowerCase();
 	switch (target) {
 		case 'c1': return low(rgbh[0]);
@@ -485,7 +496,7 @@ function calcform_cmx_current(target) {
 	return null;
 }
 /** apply a picked color to a target: 'c1' | 'c2' | 'text' | 'back' | 'page' */
-function calcform_cmx_pick(target, hex) {
+export function calcform_cmx_pick(target, hex) {
 	hex = rgbCorrect(hex).toLowerCase();
 	if (target === 'c1' || target === 'c2') {
 		const ix = target === 'c1' ? 0 : 1;
@@ -520,7 +531,7 @@ function calcform_cmx_pick(target, hex) {
 
 /** set Color 1 and Color 2 at once and Overdrive to 0, with one redraw (button Image colors of ImageGradient);
  *  keepOverdrive: Overdrive stays (Auto of the pick view) */
-function calcform_cmx_setEnds(hex1, hex2, keepOverdrive = false) {
+export function calcform_cmx_setEnds(hex1, hex2, keepOverdrive = false) {
 	if (!keepOverdrive) overdrive.set(0);   // slider and output follow, no callback
 	[hex1, hex2].forEach((hex, ix) => {
 		inp_cmx_arr[ix].set('c', rgbCorrect(hex).toLowerCase());
@@ -539,7 +550,7 @@ function calcform_cmx_init() {
 	initSwatchModals();
 
 	inp_cmx_ids.forEach((id,ix) => {
-		inp_cmx_arr[ix] = new InputHtml({ obj: `inp_cmx_arr[${ix}]`, params: params_cmx, el: id, callbackName: 'calcform_cmx_doml', callbackArgs:ix,callAtInit: false, storageEn: true });
+		inp_cmx_arr[ix] = new InputHtml({ obj: `inp_cmx_arr[${ix}]`, params: params_cmx, el: id, callbackName: 'calcform_cmx_doml', callbacks: { calcform_cmx_doml, calcform_cmx_hsl, calcform_cmx_rgb }, callbackArgs:ix,callAtInit: false, storageEn: true });
 		inp_cmx_arr[ix].init();
 	})
 	// replace text from c1 first cell through buttonswitch
@@ -874,7 +885,7 @@ function calcform_cmx_rgb(ix,init) {
 /** calculate RGB from HSL input
  *  only: component indices to read from the inputs. Default: the component being edited;
  *  the others keep their exact engine value (a displayed value may be rounded, f.e. hex) */
-function calcform_cmx_hsl(ix,init,only) {
+export function calcform_cmx_hsl(ix,init,only) {
 	const inp = inp_cmx_arr[ix];
 	const mode = colMode[ix];
 	const def = cmpDef(ix, mode);
@@ -893,7 +904,7 @@ function calcform_cmx_hsl(ix,init,only) {
 	if (init == undefined) calcform_cmx_dyna();
 }
 /** berechne Farbtabelle */
-function calcform_cmx_dyna(textColor, backColor) {
+export function calcform_cmx_dyna(textColor, backColor) {
 	const isInfinite = steps.get() >= STEPS_INFINITE;
 	const rowCnt = Math.min(steps.get(), STEPS_MAX_DISCRETE);
 	const cha = overdrive.get();
@@ -1000,12 +1011,16 @@ function calcform_cmx_dyna(textColor, backColor) {
 			? 'background-color:' + colArr[rowIx] + ';color:' + _textColor
 			: 'background-color:' + _backColor + ';color:' + colArr[rowIx];
 
-		swatchesHtml += '<div class="' + stepClasses + '" data-index="' + rowIx + '" data-hex="' + colArr[rowIx] + '" onclick="calcform_cmx_stepClick(' + rowIx + ', this)" data-tooltip="Click for copy and export options of ' + colArr[rowIx] + '" style="' + stepStyle + '">' + contentInner + '</div>';
+		swatchesHtml += '<div class="' + stepClasses + '" data-index="' + rowIx + '" data-hex="' + colArr[rowIx] + '" data-tooltip="Click for copy and export options of ' + colArr[rowIx] + '" style="' + stepStyle + '">' + contentInner + '</div>';
 	}
 
 	// Color 1 / Color 2 are marked on their gradient slider knobs (works with overdrive too)
 	const html = `<div class="color-palette-${gradientDirection}">${swatchesHtml}</div>`;
 	tabEl.innerHTML = html;
+	// click on a swatch (was an inline onclick attribute)
+	tabEl.firstElementChild.querySelectorAll(':scope > div[data-index]').forEach(el => {
+		el.addEventListener('click', () => calcform_cmx_stepClick(Number(el.dataset.index), el));
+	});
 	// the gradient box lives inside the palette while it is shown (∞), else (hidden) behind the swatches
 	if (grdEl) (isInfinite ? tabEl.firstElementChild : tabEl.parentNode).appendChild(grdEl);
 
@@ -1078,7 +1093,7 @@ function calcform_cmx_dyna(textColor, backColor) {
  *  With hex1 / hex2: the gradient these two colors would give as Color 1 / Color 2, all settings as they are
  *  (same positions, so it has the same number of colors). continuous: always 256 colors over the same range,
  *  whatever Steps is (the source a stepped gradient is compared with) */
-function calcform_cmx_gradientColors(hex1, hex2, continuous = false) {
+export function calcform_cmx_gradientColors(hex1, hex2, continuous = false) {
 	const dir = gradientDirectionSwitch.value;
 	const mode = gradientSwitch.value, way = gradientWaySwitch.value;
 	const other = hex1 !== undefined;
@@ -1098,7 +1113,7 @@ function calcform_cmx_gradientColors(hex1, hex2, continuous = false) {
 }
 
 /** current Overdrive value (0–16) */
-function calcform_cmx_overdrive() { return overdrive ? overdrive.get() : 0; }
+export function calcform_cmx_overdrive() { return overdrive ? overdrive.get() : 0; }
 
 function handleGradientSliderMove({ index, pos, point, points }) {
 	const gradientMode = gradientSwitch.value;
@@ -1220,7 +1235,7 @@ function calcform_cmx_stepClick(index, el) {
 }
 
 let toastTimeout = null;
-function showToast(message) {
+export function showToast(message) {
 	let toast = document.getElementById('cmx-toast');
 	if (!toast) {
 		toast = document.createElement('div');
@@ -1236,7 +1251,7 @@ function showToast(message) {
 	}, 1800);
 }
 
-function copyText(text, successMsg) {
+export function copyText(text, successMsg) {
 	if (navigator.clipboard && navigator.clipboard.writeText) {
 		navigator.clipboard.writeText(text).then(() => {
 			showToast(successMsg || ('✓ Copied ' + text));
@@ -1246,7 +1261,7 @@ function copyText(text, successMsg) {
 	}
 }
 
-function copyColorStep(hex, el) {
+export function copyColorStep(hex, el) {
 	if (el) {
 		el.classList.remove('step-copied');
 		void el.offsetWidth;
@@ -1271,7 +1286,7 @@ function fallbackCopy(text, successMsg) {
 	}
 	document.body.removeChild(ta);
 }
-function calcform_cmx_getState() {
+export function calcform_cmx_getState() {
 	return {
 		rgbh: rgbh.map(c => rgbCorrect(c)),
 		hsl: hsl.map(arr => (Array.isArray(arr) ? arr.slice() : arr)),
@@ -1292,7 +1307,7 @@ function calcform_cmx_getState() {
 		autoDetect: typeof autoDetectCopy === 'function' ? autoDetectCopy() : undefined
 	};
 }
-function calcform_cmx_applyState(data) {
+export function calcform_cmx_applyState(data) {
 	if (!data) return;
 	if (!data.rgbh && data.c1 && data.c2) {
 		data.rgbh = [data.c1, data.c2];
@@ -1531,7 +1546,7 @@ function calcform_cmx_getUrlState() {
 
 	return state;
 }
-function calcform_cmx_syncState() {
+export function calcform_cmx_syncState() {
 	if (docsReady) { calcform_cmx_docsSaveBackground(); return; }
 	if (!cmxStateReady) return;
 	const state = calcform_cmx_getState();
@@ -1551,7 +1566,7 @@ function openExportModal() {
 	}
 }
 
-function closeExportModal() {
+export function closeExportModal() {
 	hideTooltip();
 	const modal = document.getElementById('export-modal');
 	if (modal) modal.classList.remove('open');
@@ -1568,13 +1583,13 @@ function openLoadModal() {
 	}
 }
 
-function closeLoadModal() {
+export function closeLoadModal() {
 	hideTooltip();
 	const modal = document.getElementById('load-modal');
 	if (modal) modal.classList.remove('open');
 }
 
-function getExportFilename(defaultName = 'spectrumstep-palette') {
+export function getExportFilename(defaultName = 'spectrumstep-palette') {
 	const input = document.getElementById('save-input');
 	let name = input ? input.value.trim() : '';
 	if (!name) name = defaultName;
@@ -1582,7 +1597,7 @@ function getExportFilename(defaultName = 'spectrumstep-palette') {
 	return name || defaultName;
 }
 
-function triggerDownload(blobOrUrl, filename) {
+export function triggerDownload(blobOrUrl, filename) {
 	const url = (typeof blobOrUrl === 'string') ? blobOrUrl : URL.createObjectURL(blobOrUrl);
 	const a = document.createElement('a');
 	a.href = url;
@@ -1668,7 +1683,7 @@ function exportPaletteToJson(filename) {
 	closeExportModal();
 }
 
-function loadJsonFile(file) {
+export function loadJsonFile(file) {
 	if (!file) return;
 	const reader = new FileReader();
 	reader.onload = function (e) {
@@ -1900,7 +1915,10 @@ function calcform_cmx_docsSaveBackground() {
 	calcform_cmx_docsBackLinks();
 }
 
-var activeTooltipTarget = null;
+export var activeTooltipTarget = null;
+export function setActiveTooltipTarget(el) {
+	activeTooltipTarget = el;
+}
 function getTooltipEl() {
 	let tip = document.getElementById('cmx-tooltip');
 	if (!tip) {
@@ -1913,7 +1931,7 @@ function getTooltipEl() {
 	return tip;
 }
 
-function positionTooltip(target) {
+export function positionTooltip(target) {
 	if (!target || !target.dataset.tooltip) return;
 	const tip = getTooltipEl();
 	tip.textContent = target.dataset.tooltip;
@@ -1944,13 +1962,13 @@ function positionTooltip(target) {
 	tip.style.setProperty('--arrow-x', `${Math.round(arrowX)}px`);
 }
 
-function updateActiveTooltip(el) {
+export function updateActiveTooltip(el) {
 	if (activeTooltipTarget === el && el && el.dataset.tooltip) {
 		positionTooltip(el);
 	}
 }
 
-function hideTooltip() {
+export function hideTooltip() {
 	activeTooltipTarget = null;
 	const tip = document.getElementById('cmx-tooltip');
 	if (tip) tip.classList.remove('show');
@@ -1991,6 +2009,13 @@ document.addEventListener('DOMContentLoaded', function () {
 		initTooltips();
 		return;
 	}
+	// Color 1 / Color 2 buttons (were inline onclick attributes)
+	[0, 1].forEach(ix => {
+		document.getElementById('btn-cmx-shuffle-' + ix).addEventListener('click', () => calcform_cmx_col_shuffle(ix));
+		document.getElementById('btn-cmx-invert-rgb-' + ix).addEventListener('click', () => calcform_cmx_col_invert(ix, false));
+		document.getElementById('btn-cmx-invert-hsl-' + ix).addEventListener('click', () => calcform_cmx_col_invert(ix, true));
+		document.getElementById('btn-cmx-copy-' + ix).addEventListener('click', () => calcform_cmx_use_col(ix));
+	});
 	calcform_cmx_init();
 	calcform_cmx_doml();
 	initDock();

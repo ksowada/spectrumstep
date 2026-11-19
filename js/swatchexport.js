@@ -1,3 +1,7 @@
+import { RangeSetting } from './rangesetting.js';
+import { ButtonSwitch } from './buttonswitch.js';
+import { bound, getColorAtRel, hexToRgb, rgbToColor, rgbToHsl, rgbToHsv, rgbToOklab, srgbChannelToLinear } from './calcs.js';
+import { _backColor, _textColor, calcform_cmx_dyna, closeExportModal, colMode, copyColorStep, copyText, currentGradient, currentSwatches, dockEnter, dockLeave, getExportFilename, gradientDirectionSwitch, gradientSwitch, gradientWaySwitch, hideTooltip, hsl, rgbh, showToast, triggerDownload } from './spectrumstep.js';
 /** Gradient options popup (live swatch styling) and single-swatch export popup
  *  (color formats, HTML with inline CSS, HTML with <style>, CSS only).
  *  Loaded before spectrumstep.js; uses its helpers (copyText, triggerDownload, showToast, hideTooltip, ...) at runtime only. */
@@ -30,7 +34,7 @@ const swatchOptTips = {
 	vAlign: 'Vertical alignment of the swatch text. Click to cycle: top, center, bottom',
 	text: 'Text shown in every swatch. Leave empty to show the HEX value of the swatch'
 };
-var swatchOpts = Object.assign({}, swatchOptDefaults);
+export var swatchOpts = Object.assign({}, swatchOptDefaults);
 var swatchRangeUi = {};
 var swatchSwitchUi = {};
 
@@ -41,10 +45,10 @@ function swatchFamilyCss(family) {
 	return family === 'monospace' ? 'var(--font-monospace)' : family;
 }
 /** text shown in a swatch of the given color */
-function swatchText(hex) {
+export function swatchText(hex) {
 	return swatchOpts.text !== '' ? swatchOpts.text : hex;
 }
-function escapeHtml(text) {
+export function escapeHtml(text) {
 	return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 /** push swatchOpts into the live UI via CSS custom properties; texts are refreshed by the caller */
@@ -63,7 +67,7 @@ function swatchOptsApply() {
 	s.setProperty('--sw-text-align', o.hAlign);
 }
 /** take over options from a state object, ignoring anything invalid */
-function swatchOptsSet(data) {
+export function swatchOptsSet(data) {
 	if (!data || typeof data !== 'object') return;
 	Object.keys(swatchOptRanges).forEach(k => {
 		const v = Number(data[k]);
@@ -79,14 +83,14 @@ function swatchOptsSet(data) {
 /** URL param "so" = gap.radius.fontSize.weight.style.family.decoration.hAlign.vAlign (choices as list index), "sx" = text;
  *  both omitted while everything is default */
 const swatchOptChoiceKeys = ['fontWeight', 'fontStyle', 'fontFamily', 'textDecoration', 'hAlign', 'vAlign'];
-function swatchOptsToParams(params, o) {
+export function swatchOptsToParams(params, o) {
 	o = o || swatchOpts;
 	const nums = Object.keys(swatchOptRanges).map(k => o[k]).concat(swatchOptChoiceKeys.map(k => swatchOptChoices[k].indexOf(o[k])));
 	const defs = Object.keys(swatchOptRanges).map(k => swatchOptDefaults[k]).concat(swatchOptChoiceKeys.map(k => swatchOptChoices[k].indexOf(swatchOptDefaults[k])));
 	if (nums.join('.') !== defs.join('.')) params.set('so', nums.join('.'));
 	if (o.text) params.set('sx', o.text);
 }
-function swatchOptsFromParams(params) {
+export function swatchOptsFromParams(params) {
 	const o = Object.assign({}, swatchOptDefaults);
 	const parts = (params.get('so') || '').split('.').map(Number);
 	if (parts.length === 9 && parts.every(n => Number.isInteger(n))) {
@@ -128,7 +132,7 @@ function openOptionsModal() {
 	modal.classList.add('open');
 	dockEnter('options');
 }
-function closeOptionsModal() {
+export function closeOptionsModal() {
 	hideTooltip();
 	const modal = document.getElementById('options-modal');
 	if (modal) modal.classList.remove('open');
@@ -241,11 +245,11 @@ function swatchColorFormats(hex, transparency) {
 /* ───────────────────────── Dragged knob positions in links ───────────────────────── */
 
 /** URL param "sp": every position as per mille, 2 base-36 digits each */
-function swatchPosEncode(pos) {
+export function swatchPosEncode(pos) {
 	if (!Array.isArray(pos) || pos.length < 2) return '';
 	return pos.map(p => ('0' + Math.round(bound(p, 0, 1) * 1000).toString(36)).slice(-2)).join('');
 }
-function swatchPosDecode(str) {
+export function swatchPosDecode(str) {
 	if (!/^(?:[0-9a-z]{2}){2,}$/i.test(str || '')) return null;
 	const out = str.match(/../g).map(t => parseInt(t, 36) / 1000);
 	return out.every(v => v >= 0 && v <= 1) ? out : null;
@@ -415,7 +419,7 @@ function exportScene(scene, kind, action, baseName, bg, done) {
 	}, 'image/png');
 }
 /** Export button: everything the gradient section shows right now */
-function exportScreenImage(kind, baseName) {
+export function exportScreenImage(kind, baseName) {
 	exportScene(screenScene(), kind, 'download', baseName, kind === 'png' ? pageBackground() : null, closeExportModal);
 }
 
@@ -535,7 +539,7 @@ function swatchExportRefresh() {
 		btn.dataset.tooltip = 'Copy ' + btn.querySelector('.fmt-name').textContent + ': ' + value;
 	});
 }
-function openSwatchExport(hex, el) {
+export function openSwatchExport(hex, el) {
 	hideTooltip();
 	const modal = document.getElementById('swatch-modal');
 	if (!modal) return;
@@ -549,7 +553,7 @@ function openSwatchExport(hex, el) {
 	swatchExportRefresh();
 	modal.classList.add('open');
 }
-function closeSwatchExport() {
+export function closeSwatchExport() {
 	hideTooltip();
 	const modal = document.getElementById('swatch-modal');
 	if (modal) modal.classList.remove('open');
@@ -588,7 +592,7 @@ function initSwatchExport() {
 
 var gradientExport = null;   // { css, el }
 
-function openGradientExport(css, el) {
+export function openGradientExport(css, el) {
 	hideTooltip();
 	const modal = document.getElementById('gradient-modal');
 	if (!modal) return;
@@ -597,7 +601,7 @@ function openGradientExport(css, el) {
 	document.getElementById('gx-css').textContent = css;
 	modal.classList.add('open');
 }
-function closeGradientExport() {
+export function closeGradientExport() {
 	hideTooltip();
 	const modal = document.getElementById('gradient-modal');
 	if (modal) modal.classList.remove('open');
@@ -630,7 +634,7 @@ function initPaletteHtmlExport() {
 	}));
 }
 
-function initSwatchModals() {
+export function initSwatchModals() {
 	initSwatchOptions();
 	initSwatchExport();
 	initGradientExport();

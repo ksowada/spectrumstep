@@ -1,3 +1,7 @@
+import { RangeSetting } from './rangesetting.js';
+import { oklabToRgb, rgbToColor } from './calcs.js';
+import { ImageGradient } from './imagegradient.js';
+import { calcform_cmx_applyState, calcform_cmx_current, calcform_cmx_getState, calcform_cmx_setEnds, calcform_cmx_syncState, hideTooltip, imagePicker } from './spectrumstep.js';
 /**
  * Auto detection of the image popup: finds two colors of the loaded picture.
  *
@@ -88,12 +92,12 @@ function autoDetectClean(data) {
 	});
 	return s;
 }
-function autoDetectCopy(s = autoDetect) { return JSON.parse(JSON.stringify(s)); }
+export function autoDetectCopy(s = autoDetect) { return JSON.parse(JSON.stringify(s)); }
 function autoDetectIsDefault(g, p, s = autoDetect) { return s[g][p.k] === p.def; }
 
 /** URL param "ad": mode letter, then key + value / step of every value that differs from its default,
  *  joined with "." (f.e. "d.e20" = Dominant, Min. color distance 0.20); empty while everything is default */
-function autoDetectEncode(s) {
+export function autoDetectEncode(s) {
 	s = autoDetectClean(s);
 	const parts = [];
 	Object.keys(AD_PARAMS).forEach(g => AD_PARAMS[g].forEach(p => {
@@ -103,7 +107,7 @@ function autoDetectEncode(s) {
 	if (s.mode === 'vivid' && !parts.length) return '';
 	return [AD_MODES[s.mode].url].concat(parts).join('.');
 }
-function autoDetectDecode(str) {
+export function autoDetectDecode(str) {
 	const s = autoDetectDefaults();
 	const parts = String(str || '').split('.');
 	const mode = Object.keys(AD_MODES).find(m => AD_MODES[m].url === parts[0]);
@@ -119,14 +123,14 @@ function autoDetectDecode(str) {
 	return s;
 }
 /** from state, preset or JSON: take over and let the image popup find its colors again */
-function autoDetectSet(data) {
+export function autoDetectSet(data) {
 	autoDetect = autoDetectClean(data);
 	if (typeof imagePicker !== 'undefined' && imagePicker && imagePicker.ready) imagePicker.autoSettingsChanged();
 }
 
 /* ───────────────────────── analysis ───────────────────────── */
 
-class AutoDetect {
+export class AutoDetect {
 	constructor(picker) {
 		this.ip = picker;
 		this.data = null;     // analysis of the shown image
@@ -434,7 +438,7 @@ class AutoDetect {
 
 /* ───────────────────────── popup ───────────────────────── */
 
-class AutoPopup {
+export class AutoPopup {
 	constructor(picker) {
 		this.ip = picker;
 		this.isOpen = false;

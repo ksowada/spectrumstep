@@ -1,3 +1,5 @@
+import { ImagePicker } from './imagepicker.js';
+import { hideTooltip, showToast } from './spectrumstep.js';
 /**
  * ImageLibrary – the images loaded last, kept in this browser (IndexedDB "spectrumstep-image", version 2), and
  * the dropdown at the file name in the header of the image popup.
@@ -12,7 +14,7 @@
  * Uses from ImagePicker: entryId, title, blob, markers, gradient.getRange(), w / h / origW / origH,
  * choose(), removeEntry(), removeAll(), fileInput, stage; from spectrumstep.js: showToast(), hideTooltip().
  */
-class ImageLibrary {
+export class ImageLibrary {
 	constructor(picker) {
 		this.ip = picker;
 		this.LIB_MAX = 20;             // entries

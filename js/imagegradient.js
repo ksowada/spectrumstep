@@ -1,3 +1,7 @@
+import { ButtonSelect } from './buttonselect.js';
+import { ButtonSwitch } from './buttonswitch.js';
+import { hexToRgb, linearChannelToSrgb, oklabToRgb, rgbToColor, rgbToOklab, srgbChannelToLinear } from './calcs.js';
+import { calcform_cmx_current, calcform_cmx_gradientColors, calcform_cmx_overdrive, calcform_cmx_setEnds, getThemeForColor, showToast, triggerDownload } from './spectrumstep.js';
 /**
  * ImageGradient – the gradient view of the image popup: recolor the loaded picture with the current gradient
  * (gradient map).
@@ -21,7 +25,7 @@
  * showToast(), triggerDownload(), getThemeForColor(), hideTooltip(); from calcs.js: rgbToOklab(), oklabToRgb(),
  * hexToRgb(), rgbToColor(), srgbChannelToLinear(), linearChannelToSrgb(); ButtonSelect.
  */
-class ImageGradient {
+export class ImageGradient {
 	constructor(picker) {
 		this.ip = picker;
 		this.MODES = { brightness: 'Brightness', hue: 'Hue', colors: 'Colors' };

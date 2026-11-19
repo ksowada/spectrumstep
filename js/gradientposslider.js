@@ -12,7 +12,7 @@
  * - Selectable pos-points with active focus/selection states and keyboard navigation.
  * - Integrated CSS linear-gradient export snippet.
  */
-class GradientPosSlider {
+export class GradientPosSlider {
 	/**
 	 * @param {string|HTMLElement} container
 	 * @param {Object} [options]

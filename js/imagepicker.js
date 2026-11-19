@@ -1,3 +1,12 @@
+import { ButtonSelect } from './buttonselect.js';
+import { ButtonSwitch } from './buttonswitch.js';
+import { closeColorPlane, isColorPlaneOpen } from './colorplane.js';
+import { closeGradientExport, closeSwatchExport } from './swatchexport.js';
+import { ImageGradient } from './imagegradient.js';
+import { AutoDetect, AutoPopup } from './autodetect.js';
+import { ImageLibrary } from './imagelibrary.js';
+import { ColorPopup } from './colorpopup.js';
+import { calcform_cmx_current, calcform_cmx_pick, closeExportModal, closeLoadModal, dockEnter, dockLeave, getThemeForColor, hideTooltip, loadJsonFile, showToast } from './spectrumstep.js';
 /**
  * ImagePicker – load a picture into a docked popup and click a pixel to set a color of the app.
  * The popup has two views: 'pick' (this class) and 'gradient' (ImageGradient: the picture recolored with the
@@ -12,7 +21,7 @@
  * ButtonSelect / ButtonSwitch; ImageGradient; ColorPopup (the chooser of Color 1 / Color 2); ImageLibrary;
  * AutoDetect / AutoPopup (Auto buttons of both views).
  */
-class ImagePicker {
+export class ImagePicker {
 	constructor() {
 		this.TARGETS = {
 			c1: { label: 'Color 1', mark: '1' },

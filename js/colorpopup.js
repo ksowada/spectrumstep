@@ -1,3 +1,5 @@
+import { closeColorPlane } from './colorplane.js';
+import { adoptBack, adoptInto, colModeSwitch, dockOptionsOnImage, hideTooltip, inp_cmx_ids } from './spectrumstep.js';
 /**
  * ColorPopup – the chooser of Color 1 / Color 2 inside the image popup.
  *
@@ -16,7 +18,7 @@
  * Uses from spectrumstep.js: adoptInto(), adoptBack(), inp_cmx_ids, colModeSwitch, dockOptionsOnImage,
  * hideTooltip(); from colorplane.js: closeColorPlane().
  */
-class ColorPopup {
+export class ColorPopup {
 	constructor(picker) {
 		this.ip = picker;
 		this.isOpen = false;

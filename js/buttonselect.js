@@ -1,4 +1,4 @@
-class ButtonSelect {
+export class ButtonSelect {
     /**
      * @param {HTMLElement} container  Container mit den .btn-select Elementen
      * @param {Function}    onSelect   Callback(selectedId, selectedEl, instance)

@@ -1,6 +1,6 @@
 /** this unit use LocalStorage of Browser
 */
-function Storage(args) {
+export function Storage(args) {
 
 	// copy args into this
 	for (var arg in args) {
