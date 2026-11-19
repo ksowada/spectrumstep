@@ -481,14 +481,16 @@ class ImageGradient {
 		// (endColors()), and before that is known the plain value of the mode (chipHex())
 		const ends = this.ends(m), r = this.range[m];
 		const img = this.dirtyT ? null : this.endCache;
+		// the buttons always show the colors of the marker pixels, the same in every mode and with Color on / off
+		const shown = this.markerHexes();
 		['start', 'end'].forEach(e => {
 			const btn = this.endBtns[e], v = ends[e];
 			if (v == null) { btn.style.background = ''; btn.style.color = ''; return; }
-			const hex = r[e] ? r[e].hex : img ? (e === 'start' ? img.c1 : img.c2) : this.chipHex(m, v);
+			const hex = (shown && (e === 'start' ? shown.c1 : shown.c2)) || this.chipHex(m, v);
 			btn.style.background = hex;
 			btn.style.color = getThemeForColor(hex) === 'light' ? '#000000' : '#ffffff';
 		});
-		if (!(this.dirtyT && this.endCache)) this.refreshEndsGrad(img);   // while a redraw is pending the strip stays
+		if (!(this.dirtyT && this.endCache)) this.refreshEndsGrad(shown && shown.c1 && shown.c2 ? shown : null, this.color);   // while a redraw is pending the strip stays
 	}
 
 	/* ───────────────────────── image colors ───────────────────────── */
@@ -578,8 +580,9 @@ class ImageGradient {
 	}
 
 	/** the strip between Start and End: the colors the picture has from Start to End (image colors), drawn
-	 *  along the way of the mode in OKLab: a line, in Hue the arc of the hues */
-	refreshEndsGrad(img) {
+	 *  along the way of the mode in OKLab: a line, in Hue the arc of the hues.
+	 *  line: always a straight OKLab line (Color: the recolor axis Start → End) */
+	refreshEndsGrad(img, line = false) {
 		const el = this.endsGrad;
 		if (!el) return;
 		const p = img ? this.params() : null;
@@ -590,7 +593,7 @@ class ImageGradient {
 		for (let i = 0; i <= 8; i++) {
 			const t = i / 8, L = a[0] + (b[0] - a[0]) * t;
 			let rgb;
-			if (p.mode === 'hue') {
+			if (p.mode === 'hue' && !line) {
 				const h = p.h0 + p.sgn * p.alen * t, C = Ca + (Cb - Ca) * t;
 				rgb = oklabToRgb(L, C * Math.cos(h), C * Math.sin(h));
 			} else rgb = oklabToRgb(L, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t);
@@ -739,6 +742,21 @@ class ImageGradient {
 		else ImageGradient.paintAll(out, src, this.tMap, this.wMap, this.Lr, this.Lf, this.table, n);
 		this.cctx.putImageData(this.out, 0, 0);
 		this.drawn = true;
+	}
+
+	/** the colors of the pixels under the markers S / E: a picked end its picked color, an automatic end the color
+	 *  of its representative pixel (AutoDetect.nearest()). { c1, c2 } with null where an end is missing */
+	markerHexes() {
+		const m = this.mode, r = this.range[m];
+		const au = r.start && r.end ? null : this.autoResult(m);
+		const hex = lab => '#' + rgbToColor(oklabToRgb(lab[0], lab[1], lab[2]));
+		const one = e => {
+			if (r[e]) return r[e].hex;
+			if (!au || !au.ok) return null;
+			const x = au[r.flip ? (e === 'start' ? 'end' : 'start') : e];
+			return x ? hex(x.px || x.lab) : null;
+		};
+		return { c1: one('start'), c2: one('end') };
 	}
 
 	/** the Start / End colors of the current mode in OKLab: a picked end its picked color, an automatic end the

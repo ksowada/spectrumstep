@@ -410,7 +410,8 @@ class AutoDetect {
 		return { ok: true, start: a, end: b, ignored: res.ignored };
 	}
 
-	/** the representative pixel of a color: the analysis pixel nearest to it, in image coordinates */
+	/** the representative pixel of a color: the analysis pixel nearest to it, in image coordinates;
+	 *  px: its own OKLab color (what the marker points at, shown in the Start / End buttons) */
 	nearest(d, idx, lab) {
 		let best = idx[0], bd = Infinity;
 		for (const i of idx) {
@@ -422,7 +423,8 @@ class AutoDetect {
 		const ip = this.ip;
 		return {
 			x: Math.min(ip.w - 1, Math.max(0, Math.floor((ax + 0.5) * d.sx))),
-			y: Math.min(ip.h - 1, Math.max(0, Math.floor((ay + 0.5) * d.sy)))
+			y: Math.min(ip.h - 1, Math.max(0, Math.floor((ay + 0.5) * d.sy))),
+			px: [d.L[best], d.A[best], d.B[best]]
 		};
 	}
 
