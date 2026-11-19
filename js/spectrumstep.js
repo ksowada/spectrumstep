@@ -1076,15 +1076,16 @@ function calcform_cmx_dyna(textColor, backColor) {
 /** the colors of the gradient as displayed (overdrive included), in the order Color 1 end → Color 2 end,
  *  whatever the gradient direction. Steps 2–16: the swatches (smooth: false); Steps ∞: 256 colors (smooth: true).
  *  With hex1 / hex2: the gradient these two colors would give as Color 1 / Color 2, all settings as they are
- *  (same positions, so it has the same number of colors) */
-function calcform_cmx_gradientColors(hex1, hex2) {
+ *  (same positions, so it has the same number of colors). continuous: always 256 colors over the same range,
+ *  whatever Steps is (the source a stepped gradient is compared with) */
+function calcform_cmx_gradientColors(hex1, hex2, continuous = false) {
 	const dir = gradientDirectionSwitch.value;
 	const mode = gradientSwitch.value, way = gradientWaySwitch.value;
 	const other = hex1 !== undefined;
 	const at = rel => other
 		? getColorAtRel(rel, mode, hex1, undefined, hex2, undefined, way)
 		: getColorAtRel(rel, mode, hsl[0], colMode[0], hsl[1], colMode[1], way, rgbh[0], rgbh[1]);
-	if (steps.get() < STEPS_INFINITE) {
+	if (steps.get() < STEPS_INFINITE && !continuous) {
 		const colors = other ? currentSwatchRels.map(at) : currentSwatches.slice();
 		if (dir === 'left' || dir === 'up') colors.reverse();
 		return { colors, smooth: false };
@@ -1094,15 +1095,6 @@ function calcform_cmx_gradientColors(hex1, hex2) {
 	const colors = [];
 	for (let i = 0; i < 256; i++) colors.push(at(a + (i / 255) * (b - a)));
 	return { colors, smooth: true };
-}
-
-/** n colors of the plain gradient Color 1 → Color 2 (rel 0..1): continuous, no Steps, no Overdrive, no dragged
- *  knobs; gradient model and hue way as set (mode Color of ImageGradient) */
-function calcform_cmx_gradientContinuous(n = 256) {
-	const mode = gradientSwitch.value, way = gradientWaySwitch.value;
-	const colors = [];
-	for (let i = 0; i < n; i++) colors.push(getColorAtRel(i / (n - 1), mode, hsl[0], colMode[0], hsl[1], colMode[1], way, rgbh[0], rgbh[1]));
-	return colors;
 }
 
 /** current Overdrive value (0–16) */

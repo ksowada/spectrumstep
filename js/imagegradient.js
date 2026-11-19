@@ -11,7 +11,7 @@
  * the color the gradient would have there with the image colors (endColors()) as Color 1 / Color 2.
  * With Color (chroma-weighted recolor) only colorful pixels change: every pixel is projected on the axis of the
  * Start / End colors in the OKLab a/b plane, and its L, C and h are shifted / scaled by the difference between the
- * plain gradient Color 1 → Color 2 and the Start → End colors at that position; the shading stays.
+ * gradient as displayed (Steps or ∞) and the Start → End colors at that position; the shading stays.
  *
  * Nothing of this view is part of calcform_cmx_getState(); the picked Start / End per mode are stored
  * per image in the library (field "range"), mode, selected end and toggles per tab in sessionStorage
@@ -682,22 +682,23 @@ class ImageGradient {
 		}
 	}
 
-	/** Keep detail: OKLab shift per gradient position = gradient color minus the color the gradient would have
-	 *  with the image colors as Color 1 / Color 2 (same settings). Positions without a shift keep the pixel */
+	/** Keep detail: OKLab shift per gradient position = gradient color as displayed (with Steps: the swatch of the
+	 *  band) minus the continuous gradient of the image colors as Color 1 / Color 2 (same settings). So with Steps
+	 *  the picture falls into the bands of the swatches, with ∞ and the image colors it is the original.
+	 *  Positions without a shift keep the pixel */
 	buildDelta(keepL) {
 		const img = this.endCache || (this.endCache = this.calcEnds());
-		const same = calcform_cmx_current('c1') === img.c1 && calcform_cmx_current('c2') === img.c2;
 		const g = calcform_cmx_gradientColors();
-		const r = same ? g : calcform_cmx_gradientColors(img.c1, img.c2);
-		const sig = (keepL ? 'L' : '-') + (g.smooth ? 's' : 'b') + g.colors.join('') + '|' + (same ? '' : r.colors.join(''));
+		const r = calcform_cmx_gradientColors(img.c1, img.c2, true);
+		const sig = (keepL ? 'L' : '-') + (g.smooth ? 's' : 'b') + g.colors.join('') + '|' + r.colors.join('');
 		if (this.delta && sig === this.deltaSig) return false;
 		const d = new Float32Array(768), nz = new Uint8Array(256);
-		if (!same && g.colors.length && r.colors.length) {
+		if (g.colors.length && r.colors.length) {
 			const lab = cols => cols.map(c => rgbToOklab(hexToRgb(c)));
 			const G = lab(g.colors), R = lab(r.colors);
 			const at = (arr, tb) => arr[g.smooth ? Math.round(tb / 255 * (arr.length - 1)) : Math.min(arr.length - 1, Math.floor(tb / 255 * arr.length))];
 			for (let tb = 0; tb < 256; tb++) {
-				const a = at(G, tb), b = at(R, tb), o = tb * 3;
+				const a = at(G, tb), b = R[Math.round(tb / 255 * (R.length - 1))], o = tb * 3;
 				d[o] = keepL ? 0 : a[0] - b[0]; d[o + 1] = a[1] - b[1]; d[o + 2] = a[2] - b[2];
 				nz[tb] = (Math.abs(d[o]) > 0.0015 || Math.abs(d[o + 1]) > 0.0015 || Math.abs(d[o + 2]) > 0.0015) ? 1 : 0;
 			}
@@ -756,6 +757,8 @@ class ImageGradient {
 	}
 
 	/** everything paintColor() needs: per gradient position (256) the shift of L and the rotation / scale of a, b.
+	 *  The target is the gradient as displayed: with Steps every band takes its swatch color, so a pixel on the
+	 *  Start → End axis becomes exactly that swatch; the source Start → End stays continuous.
 	 *  Without a usable Start → End axis (missing, or too short in a/b): one hue rotation Color 1 − base Color 1 */
 	colorParams() {
 		const cLow = this.cLow, cHigh = cLow + 0.04;
@@ -766,12 +769,16 @@ class ImageGradient {
 		const EPS = 0.02;
 		if (se && Math.hypot(se.e[1] - se.s[1], se.e[2] - se.s[2]) >= 0.02) {
 			const S = se.s, E = se.e;
-			const tgt = calcform_cmx_gradientContinuous(256);
+			// the gradient as displayed: Steps (bands) or ∞ (continuous), Overdrive and dragged knobs included
+			const g = calcform_cmx_gradientColors();
+			const tgt = g.colors.length ? g.colors : [calcform_cmx_current('c1')];
+			const tLab = tgt.map(c => rgbToOklab(hexToRgb(c))), nc = tLab.length;
 			cp.axis = true;
 			cp.a0 = S[1]; cp.b0 = S[2]; cp.da = E[1] - S[1]; cp.db = E[2] - S[2];
 			cp.ainv = 1 / (cp.da * cp.da + cp.db * cp.db);
 			for (let i = 0; i < 256; i++) {
-				const t = i / 255, T = rgbToOklab(hexToRgb(tgt[i]));
+				const t = i / 255;
+				const T = tLab[g.smooth ? Math.round(t * (nc - 1)) : Math.min(nc - 1, Math.floor(t * nc))];
 				const sL = S[0] + (E[0] - S[0]) * t, sa = S[1] + cp.da * t, sb = S[2] + cp.db * t;
 				const Ct = Math.hypot(T[1], T[2]), Cs = Math.hypot(sa, sb);
 				let dh = Math.atan2(T[2], T[1]) - Math.atan2(sb, sa);
@@ -779,7 +786,7 @@ class ImageGradient {
 				const k = Ct / Math.max(Cs, EPS);
 				dL[i] = T[0] - sL; ka[i] = k * Math.cos(dh); kb[i] = k * Math.sin(dh);
 			}
-			cp.sig = 'A' + tgt.join('') + S.join(',') + E.join(',') + '|' + cLow + '|' + gain;
+			cp.sig = 'A' + (g.smooth ? 's' : 'b') + tgt.join('') + S.join(',') + E.join(',') + '|' + cLow + '|' + gain;
 		} else {
 			const c1 = calcform_cmx_current('c1'), base = this.colorBase || c1;
 			const p = rgbToOklab(hexToRgb(c1)), q = rgbToOklab(hexToRgb(base));
