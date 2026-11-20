@@ -4,8 +4,7 @@ import { defineConfig } from 'vite';
 export default defineConfig({
 	base: './',
 	build: {
-		outDir: '/home/karl/Desktop/website/ardoid.eu/content/spectrumstep',
-		emptyOutDir: true,
+		outDir: 'dist', // deploy target is set in the "deploy" script
 		rollupOptions: {
 			input: {
 				main: resolve(import.meta.dirname, 'index.html'),

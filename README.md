@@ -10,9 +10,11 @@ Key features include interactive multi-position swatch sliders, 2D color plane p
 
 Available scripts:
 
-- `npm run dev` — start the Vite dev server.
-- `npm run deploy` — build with Vite into the website's `content/spectrumstep/` folder (emptied first).
-- `npm run preview` — serve the last build locally.
+- `npm run dev` — start the Vite dev server with live reload (serves sources from memory, writes no files).
+- `npm run build` — production build into `dist/` for inspection.
+- `npm run build:watch` — like `build`, but rebuilds `dist/` on every change.
+- `npm run preview` — serve `dist/` locally.
+- `npm run deploy` — build into the website's `content/spectrumstep/` folder (emptied first).
 
 ## requirements
 - Browser support: the tokens use CSS light-dark(), which needs Chrome 123, Firefox 120 or Safari 17.5 and newer.
