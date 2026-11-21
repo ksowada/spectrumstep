@@ -2385,7 +2385,7 @@ html.is-docked .cmx-modal-backdrop:not(.dock-popup) { z-index: 1200; }
 	transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 .img-drop strong { color: var(--text-bright); font-size: 1.15rem; }
-.img-drop:hover, .img-drop:focus-visible, .img-drop.dragover {
+.img-drop:hover, html.kbd-input .img-drop:focus-visible, .img-drop.dragover {
 	border-color: var(--btn-select-color);
 	background: rgba(128, 128, 128, 0.12);
 	outline: none;
@@ -2403,7 +2403,8 @@ html.is-docked .cmx-modal-backdrop:not(.dock-popup) { z-index: 1200; }
 	cursor: url("../assets/cursor-eye-dropper.svg") 3 29, crosshair;
 }
 .img-stage.is-panning, .img-stage.is-panning * { cursor: grabbing; }
-.img-stage:focus-visible { outline: 2px solid var(--btn-select-color); outline-offset: -2px; }
+.img-stage:focus { outline: none; }
+html.kbd-input .img-stage:focus-visible { outline: 2px solid var(--btn-select-color); outline-offset: -2px; }   /* keyboard only: see ImagePicker.bindGlobal */
 #img-canvas { position: absolute; left: 0; top: 0; max-width: none; max-height: none; display: block; }
 #img-canvas.pixelated { image-rendering: pixelated; }
 #igr-canvas { position: absolute; left: 0; top: 0; max-width: none; max-height: none; display: block; }

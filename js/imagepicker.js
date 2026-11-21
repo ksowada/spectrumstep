@@ -973,6 +973,11 @@ export class ImagePicker {
 
 	bindGlobal() {
 		document.addEventListener('keydown', e => this.onKey(e), true);   // capture: runs before the other popups close themselves on Esc
+		// keyboard or pointer, last used: the focus ring of stage / drop area shows only for keyboard use. Browsers count a
+		// focus set by script without any input yet (popup reopened after a reload / return from Docs) as :focus-visible
+		const root = document.documentElement;
+		document.addEventListener('keydown', () => root.classList.add('kbd-input'), true);
+		document.addEventListener('pointerdown', () => root.classList.remove('kbd-input'), true);
 		const hasFiles = e => e.dataTransfer && e.dataTransfer.types && Array.from(e.dataTransfer.types).includes('Files');
 		document.addEventListener('dragenter', e => {
 			if (!hasFiles(e)) return;
