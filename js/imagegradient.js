@@ -262,8 +262,6 @@ export class ImageGradient {
 		}
 		this.out = new ImageData(pw, ph);
 		this.canvas.width = pw; this.canvas.height = ph;
-		this.canvas.style.width = ip.w + 'px';
-		this.canvas.style.height = ip.h + 'px';
 	}
 
 	/** row and fraction of a lightness in the color table (Keep lightness) */
@@ -638,7 +636,8 @@ export class ImageGradient {
 
 	place(tx, ty, s) {
 		if (!this.canvas || !this.pw) return;
-		this.canvas.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + s + ')';
+		const r = this.ip.displayRect(), st = this.canvas.style;   // whole pixels: no half transparent edge
+		st.left = r.x + 'px'; st.top = r.y + 'px'; st.width = r.w + 'px'; st.height = r.h + 'px';
 		this.canvas.classList.toggle('pixelated', s * (this.ip.w / this.pw) * (window.devicePixelRatio || 1) > 1);
 	}
 

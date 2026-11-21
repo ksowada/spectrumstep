@@ -2389,8 +2389,7 @@ html.is-docked .cmx-modal-backdrop:not(.dock-popup) { z-index: 1200; }
 	min-height: 0;
 	position: relative;
 	overflow: hidden;
-	border-radius: 6px;
-	background: rgba(128, 128, 128, 0.14);
+	background: transparent;   /* the chosen page color all around the picture, no lighter preview area */
 	touch-action: none;
 	user-select: none;
 	-webkit-user-select: none;
@@ -2398,9 +2397,9 @@ html.is-docked .cmx-modal-backdrop:not(.dock-popup) { z-index: 1200; }
 }
 .img-stage.is-panning, .img-stage.is-panning * { cursor: grabbing; }
 .img-stage:focus-visible { outline: 2px solid var(--btn-select-color); outline-offset: -2px; }
-#img-canvas { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; display: block; }
+#img-canvas { position: absolute; left: 0; top: 0; max-width: none; max-height: none; display: block; }
 #img-canvas.pixelated { image-rendering: pixelated; }
-#igr-canvas { position: absolute; left: 0; top: 0; max-width: none; max-height: none; transform-origin: 0 0; display: block; }
+#igr-canvas { position: absolute; left: 0; top: 0; max-width: none; max-height: none; display: block; }
 #igr-canvas.pixelated { image-rendering: pixelated; }
 /* Auto settings popup (AutoPopup): upper left corner of the image area, the picture stays visible */
 #img-auto { padding: 0 10px; white-space: nowrap; }

@@ -621,17 +621,29 @@ export class ImagePicker {
 	render() {
 		if (!this.bitmap) return;
 		const s = this.scale;
-		this.canvas.style.transform = 'translate(' + this.tx + 'px,' + this.ty + 'px) scale(' + s + ')';
+		const r = this.displayRect();
+		ImagePicker.placeBox(this.canvas, r);
 		this.canvas.classList.toggle('pixelated', s * (window.devicePixelRatio || 1) > 1);
-		const c = this.checker.style;
-		c.left = this.tx + 'px'; c.top = this.ty + 'px';
-		c.width = this.w * s + 'px'; c.height = this.h * s + 'px';
+		ImagePicker.placeBox(this.checker, r);
 		const label = this.fitMode ? 'Fit image (now: whole image)' : 'Fit image (now: zoom ' + Math.round(s * 100) + '%)';
 		this.zoomBtn.setAttribute('aria-label', label);
 		this.zoomBtn.dataset.tooltip = label + '. Wheel or pinch zooms, keys + − 0';
 		this.gradient.place(this.tx, this.ty, s);
 		this.autoPop.place(this.tx, this.ty, s);
 		this.placeMarkers();
+	}
+
+	/** the image on the stage in whole CSS pixels: a fractional scale transform leaves a half transparent
+	 *  edge (antialiased layer border) where the background shows through as a stripe */
+	displayRect() {
+		const x = Math.round(this.tx), y = Math.round(this.ty);
+		return { x, y, w: Math.round(this.tx + this.w * this.scale) - x, h: Math.round(this.ty + this.h * this.scale) - y };
+	}
+	/** position and size an element of the stage to a display rectangle */
+	static placeBox(el, r) {
+		const st = el.style;
+		st.left = r.x + 'px'; st.top = r.y + 'px';
+		st.width = r.w + 'px'; st.height = r.h + 'px';
 	}
 
 	/** stage point of the pointer */
