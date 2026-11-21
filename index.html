@@ -28,6 +28,14 @@
 		}
 	}
 	</script>
+	<script>
+		// the image popup comes back after a reload / return from Docs: hide the app page until it is open (no flash of the main window)
+		(function () {
+			var h = location.hash, v = null;
+			try { v = sessionStorage.getItem('spectrumstep-image-popup'); } catch (e) { /* storage unavailable */ }
+			if (h === '#image' || h === '#image-gradient' || v === 'pick' || v === 'gradient') document.documentElement.classList.add('popup-restoring');
+		})();
+	</script>
 	<link rel="icon" href="assets/favicon.png" type="image/png" />
 	<link rel="apple-touch-icon" sizes="180x180" href="assets/SpectrumStep.apple-touch-icon.png"/>
 	<link rel="stylesheet" type="text/css" href="css/water.css" />

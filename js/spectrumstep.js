@@ -2003,6 +2003,22 @@ function initTooltips() {
 	window.addEventListener('resize', hideTooltip, { passive: true });
 }
 
+/** the inline head script hid the page while the image popup comes back: show it once the popup is open and its
+ *  last image is drawn (at most ~500 ms), then let the popup transitions work again */
+function revealRestoredPopup() {
+	const root = document.documentElement;
+	if (!root.classList.contains('popup-restoring')) return;
+	let done = false;
+	const reveal = () => {
+		if (done) return;
+		done = true;
+		root.classList.add('popup-revealed');   // visible, still without transitions for this frame
+		requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('popup-restoring', 'popup-revealed')));
+	};
+	Promise.resolve(imagePicker && imagePicker.isOpen ? imagePicker.restoring : null).catch(() => {}).then(reveal);
+	setTimeout(reveal, 500);
+}
+
 document.addEventListener('DOMContentLoaded', function () {
 	if (!document.getElementById('form-cmx-0')) {
 		calcform_cmx_docsInit();
@@ -2046,6 +2062,7 @@ document.addEventListener('DOMContentLoaded', function () {
 		// reload (or back from Docs) in this tab: the image popup comes back in the view it was open in
 		imagePicker.open(imagePicker.savedView());
 	}
+	revealRestoredPopup();
 	window.addEventListener('popstate', function () {
 		const popState = calcform_cmx_getUrlState();
 		if (popState) {

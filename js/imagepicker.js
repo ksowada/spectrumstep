@@ -163,7 +163,7 @@ export class ImagePicker {
 		this.lib = new ImageLibrary(this);
 		this.lib.init();
 		this.setUiState();
-		this.restore();
+		this.restoring = this.restore();   // settles when the last used image is shown (or there is none)
 	}
 
 	/* ───────────────────────── open / close ───────────────────────── */
