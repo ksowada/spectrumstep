@@ -559,23 +559,22 @@ export class ImageGradient {
 		this.schedule();
 	}
 
-	/** button Image colors: Color 1 / Color 2 from the picture, Overdrive 0, Keep detail on.
-	 *  In Color: Color 1 / Color 2 become the Start / End colors themselves, so the picture is the original */
+	/** button Image colors: Color 1 / Color 2 = the Start / End colors (markerHexes()), Overdrive 0, Keep detail on.
+	 *  The same in every mode and with Color on / off */
 	reset() {
+		// in every mode Color 1 / Color 2 become exactly the Start / End colors shown on the buttons (marker pixels)
+		const c = this.markerHexes();
 		if (this.color) {
-			const se = this.endLabs();
-			const hex = lab => '#' + rgbToColor(oklabToRgb(lab[0], lab[1], lab[2]));
-			if (!se) { this.colorBase = calcform_cmx_current('c1'); this.ip.saveSettings(); this.colorSig = ''; this.schedule(); this.toastNoRange(); return; }
-			calcform_cmx_setEnds(hex(se.s), hex(se.e));
+			if (!c.c1 || !c.c2) { this.colorBase = calcform_cmx_current('c1'); this.ip.saveSettings(); this.colorSig = ''; this.schedule(); this.toastNoRange(); return; }
+			calcform_cmx_setEnds(c.c1, c.c2);
 			this.colorBase = calcform_cmx_current('c1');
 			this.ip.saveSettings();
 			showToast('✓ Image colors: ' + calcform_cmx_current('c1') + ' → ' + calcform_cmx_current('c2') + ', Overdrive 0');
 			return;
 		}
-		const c = this.endColors();
-		if (!c) { this.toastNoRange(); return; }
+		if (!c.c1 || !c.c2 || !this.params().valid) { this.toastNoRange(); return; }
 		const switched = !this.detail;
-		this.setDetail(true);   // only with Keep detail the picture is exactly the original
+		this.setDetail(true);   // Keep detail: the picture keeps its detail and only shifts toward Color 1 / Color 2
 		calcform_cmx_setEnds(c.c1, c.c2);
 		const now1 = calcform_cmx_current('c1'), now2 = calcform_cmx_current('c2');
 		showToast('✓ Image colors: ' + now1 + ' → ' + now2 + ', Overdrive 0' + (switched ? ', Detail on' : ''));
