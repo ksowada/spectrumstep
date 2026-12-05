@@ -2400,7 +2400,7 @@ html.is-docked .cmx-modal-backdrop:not(.dock-popup) { z-index: 1200; }
 	touch-action: none;
 	user-select: none;
 	-webkit-user-select: none;
-	cursor: url("../assets/cursor-eye-dropper.svg") 3 29, crosshair;
+	cursor: url("/assets/cursor-eye-dropper.svg") 3 29, crosshair;
 }
 .img-stage.is-panning, .img-stage.is-panning * { cursor: grabbing; }
 .img-stage:focus { outline: none; }

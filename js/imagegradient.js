@@ -439,10 +439,19 @@ export class ImageGradient {
 
 	setMode(m) {
 		if (m === this.mode || !this.MODES[m]) return;
-		// Auto stays on across modes: the new mode finds its missing Start / End automatically too
-		const carry = this.range[this.mode].auto && !this.range[m].auto;
-		this.mode = m;
-		if (carry) { this.range[m].auto = true; this.ip.persist(); }
+		// Start / End keep their pixels and colors across modes: only a pick or Auto changes them.
+		// The effective ends of the old mode (picked, or found by Auto) become the ends of the new mode
+		const kept = this.endPoints();
+		if (kept.start || kept.end) {
+			this.range[m] = { start: kept.start, end: kept.end, flip: false, auto: this.range[this.mode].auto };
+			this.mode = m;
+			this.ip.persist();
+		} else {
+			// nothing set yet: Auto stays on across modes, the new mode finds its Start / End automatically
+			const carry = this.range[this.mode].auto && !this.range[m].auto;
+			this.mode = m;
+			if (carry) { this.range[m].auto = true; this.ip.persist(); }
+		}
 		this.ip.saveSettings();
 		this.dirtyT = true;
 		this.refreshTools();
@@ -785,6 +794,21 @@ export class ImageGradient {
 			return x ? hex(x.px || x.lab) : null;
 		};
 		return { c1: one('start'), c2: one('end') };
+	}
+
+	/** Start / End of the current mode as picks { x, y, hex } (picked, or the pixel and color Auto found), null where none */
+	endPoints() {
+		const r = this.range[this.mode];
+		const au = r.start && r.end ? null : this.autoResult(this.mode);
+		const one = e => {
+			if (r[e]) return { x: r[e].x, y: r[e].y, hex: r[e].hex };
+			if (!au || !au.ok) return null;
+			const x = au[r.flip ? (e === 'start' ? 'end' : 'start') : e];
+			if (!x || !Number.isInteger(x.x) || !Number.isInteger(x.y)) return null;
+			const lab = x.px || x.lab;
+			return lab ? { x: x.x, y: x.y, hex: '#' + rgbToColor(oklabToRgb(lab[0], lab[1], lab[2])) } : null;
+		};
+		return { start: one('start'), end: one('end') };
 	}
 
 	/** the Start / End colors of the current mode in OKLab: a picked end its picked color, an automatic end the
