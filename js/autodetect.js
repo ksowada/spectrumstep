@@ -544,8 +544,9 @@ export class AutoPopup {
 		});
 	}
 
+	/** a click on Auto: opens the popup; a second click closes it and keeps the result (like OK) */
 	toggle(opener) {
-		if (this.isOpen) this.cancel();
+		if (this.isOpen) this.ok();
 		else this.open(opener);
 	}
 

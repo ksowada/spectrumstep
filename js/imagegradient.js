@@ -34,6 +34,7 @@ export class ImageGradient {
 		this.CHUNK_PIXELS = 1 << 19;   // download: pixels per chunk of rows
 		this.C_COLOR = 0.03;           // below this chroma a pixel has no usable hue
 		this.SIMILAR = { brightness: 0.02, hue: 2 * Math.PI / 180, colors: 0.01 };
+		this.NO_END = '#808080';           // strip color of an end without a color (Start / End not set)
 
 		// settings, kept per tab in sessionStorage by ImagePicker.saveSettings()
 		this.mode = 'brightness';
@@ -190,8 +191,16 @@ export class ImageGradient {
 		this.tableSig = '';
 		this.endCache = null;
 		this.deltaSig = '';
+		this.clearEndsGrad();   // last colors of the image before are not kept
 		this.refreshTools();
 		this.schedule();
+	}
+
+	/** a new image: the strip forgets the image colors of the image before (refreshTools() draws it again) */
+	clearEndsGrad() {
+		if (!this.endsGrad) return;
+		delete this.endsGrad.dataset.image;
+		this.endsGrad.style.background = '';
 	}
 
 	release() {
@@ -204,6 +213,7 @@ export class ImageGradient {
 		this.endCache = this.delta = null;
 		this.deltaSig = '';
 		if (this.canvas) { this.canvas.width = 0; this.canvas.height = 0; }
+		this.clearEndsGrad();
 		this.refreshTools();
 	}
 
@@ -429,7 +439,10 @@ export class ImageGradient {
 
 	setMode(m) {
 		if (m === this.mode || !this.MODES[m]) return;
+		// Auto stays on across modes: the new mode finds its missing Start / End automatically too
+		const carry = this.range[this.mode].auto && !this.range[m].auto;
 		this.mode = m;
+		if (carry) { this.range[m].auto = true; this.ip.persist(); }
 		this.ip.saveSettings();
 		this.dirtyT = true;
 		this.refreshTools();
@@ -591,8 +604,17 @@ export class ImageGradient {
 	refreshEndsGrad(img, line = false) {
 		const el = this.endsGrad;
 		if (!el) return;
+		el.hidden = false;   // always shown
 		const p = img ? this.params() : null;
-		if (!p || !p.valid) { el.hidden = true; el.style.background = ''; return; }
+		if (!p || !p.valid) {
+			// no range now (e.g. Auto found nothing in this mode): the last image colors of this image stay;
+			// before there are any, the strip goes from the Start to the End button color (grey where one has none)
+			if (el.dataset.image) return;
+			const c = e => this.endBtns[e].style.background || this.NO_END;
+			el.style.background = 'linear-gradient(90deg,' + c('start') + ',' + c('end') + ')';
+			return;
+		}
+		el.dataset.image = '1';
 		const a = rgbToOklab(hexToRgb(img.c1)), b = rgbToOklab(hexToRgb(img.c2));
 		const Ca = Math.hypot(a[1], a[2]), Cb = Math.hypot(b[1], b[2]);
 		const stops = [];
@@ -607,7 +629,6 @@ export class ImageGradient {
 		}
 		stops[0] = img.c1; stops[8] = img.c2;
 		el.style.background = 'linear-gradient(90deg,' + stops.join(',') + ')';
-		el.hidden = false;
 	}
 
 	/** Color 1 / Color 2 chips show the current colors (a click opens the color chooser, see ColorPopup) */
