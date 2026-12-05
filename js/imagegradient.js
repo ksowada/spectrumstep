@@ -48,7 +48,7 @@ export class ImageGradient {
 		this.colorSig = '';
 
 		// per image
-		this.range = ImageGradient.emptyRange();   // picked Start / End per mode; null = automatic
+		this.range = ImageGradient.emptyRange();   // picked Start / End per mode; null = none, or automatic when auto is on
 		this.autoRes = {};             // automatic Start / End per mode (AutoDetect.detect()), found when first needed
 		this.pw = 0; this.ph = 0;      // preview size
 		this.src = null;               // preview pixels RGBA
@@ -69,7 +69,7 @@ export class ImageGradient {
 
 	static emptyRange() {
 		const r = {};
-		['brightness', 'hue', 'colors'].forEach(m => { r[m] = { start: null, end: null, flip: false }; });
+		['brightness', 'hue', 'colors'].forEach(m => { r[m] = { start: null, end: null, flip: false, auto: false }; });
 		return r;
 	}
 
@@ -86,6 +86,7 @@ export class ImageGradient {
 					&& typeof v.hex === 'string' && /^#[0-9a-f]{6}$/.test(v.hex)) out[m][e] = { x: v.x, y: v.y, hex: v.hex };
 			});
 			out[m].flip = r.flip === true;
+			out[m].auto = r.auto === true;
 		});
 		return out;
 	}
@@ -286,9 +287,10 @@ export class ImageGradient {
 
 	/* ───────────────────────── automatic values ───────────────────────── */
 
-	/** result of the auto detection for a mode (AutoDetect.detect()), kept until image or settings change */
+	/** result of the auto detection for a mode (AutoDetect.detect()), kept until image or settings change.
+	 *  Only after the user clicked Auto for this mode (range auto on): a loaded picture is never analysed by itself */
 	autoResult(m) {
-		if (!this.ip.bitmap || !this.ip.detector) return null;
+		if (!this.ip.bitmap || !this.ip.detector || !this.range[m].auto) return null;
 		if (!(m in this.autoRes)) this.autoRes[m] = this.ip.detector.detect(m);
 		return this.autoRes[m];
 	}
@@ -336,7 +338,7 @@ export class ImageGradient {
 
 	isAuto(mode = this.mode) {
 		const r = this.range[mode];
-		return !r.start && !r.end && !r.flip;
+		return r.auto && !r.start && !r.end && !r.flip;
 	}
 
 	keepGreyOn(mode = this.mode) { return mode === 'hue' ? true : this.keepGrey[mode]; }
@@ -345,7 +347,7 @@ export class ImageGradient {
 	params() {
 		const m = this.mode, { start: s, end: e } = this.ends(m);
 		if (s != null && e != null && this.tooSimilar(m, s, e)) return { mode: m, keepGrey: this.keepGreyOn(m), valid: false };
-		return ImageGradient.makeParams(m, s, e, this.seam, this.keepGreyOn(m));
+		return ImageGradient.makeParams(m, s, e, m === 'hue' && s != null && e != null ? this.seam : null, this.keepGreyOn(m));
 	}
 
 	/** the pixel math of a mode for Start s and End e (values of the mode, null = none) */
@@ -411,7 +413,7 @@ export class ImageGradient {
 
 	/** Start and End of the current mode back to the automatic values (quiet: no toast, the Auto popup shows a note) */
 	setAuto(quiet = false) {
-		this.range[this.mode] = { start: null, end: null, flip: false };
+		this.range[this.mode] = { start: null, end: null, flip: false, auto: true };
 		this.autoRes = {};
 		this.changedRange();
 		if (!quiet && !this.params().valid) this.toastNoRange();
@@ -433,10 +435,13 @@ export class ImageGradient {
 		this.refreshTools();
 		this.ip.refreshMarkers();
 		this.schedule();
-		if (this.ip.bitmap && !this.params().valid) this.toastNoRange();
+		if (this.ip.bitmap && this.range[m].auto && !this.params().valid) this.toastNoRange();
 	}
 
-	toastNoRange() { showToast('No range found for ' + this.MODES[this.mode] + ': pick Start and End'); }
+	toastNoRange() {
+		if (this.range[this.mode].auto) showToast('No range found for ' + this.MODES[this.mode] + ': pick Start and End');
+		else showToast('Pick Start and End in the picture, or click Auto');
+	}
 
 	/** markers S and E of the current mode: at the picked spots, an automatic end at its representative pixel */
 	markers() {
