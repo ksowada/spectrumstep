@@ -995,7 +995,7 @@ export function calcform_cmx_dyna(textColor, backColor) {
 			const backRgb = _textColor ? hexToRgb(colArr[rowIx]) : hexToRgb(_backColor);
 			const contrastInfo = getContrastInfo(textRgb, backRgb);
 			const badgeHtml = '<span class="wcag-badge ' + contrastInfo.badgeClass + '" data-tooltip="' + contrastInfo.badgeTitle + ' (Contrast ratio ' + contrastInfo.ratioText + ')">' + contrastInfo.badge + '</span>';
-			infoBlock = '<span class="contrast-ratio" style="color:' + contrastInfo.infoColor + '">' + contrastInfo.ratioText + '</span>' + badgeHtml;
+			infoBlock = '<span class="contrast-ratio">' + contrastInfo.ratioText + '</span>' + badgeHtml;
 		}
 
 		let stepClasses = 'color-step';
@@ -1155,11 +1155,9 @@ function handleGradientSliderMove({ index, pos, point, points }) {
 			const contrastInfoEl = swatchEl.querySelector('.contrast-info');
 			const contrastRatioEl = swatchEl.querySelector('.contrast-ratio');
 			if (contrastInfoEl) {
-				contrastInfoEl.style.color = contrastInfo.infoColor;
 				const badgeHtml = '<span class="wcag-badge ' + contrastInfo.badgeClass + '" data-tooltip="' + contrastInfo.badgeTitle + ' (Contrast ratio ' + contrastInfo.ratioText + ')">' + contrastInfo.badge + '</span>';
 				contrastInfoEl.innerHTML = contrastInfo.ratioText + '<br/>' + badgeHtml;
 			} else if (contrastRatioEl) {
-				contrastRatioEl.style.color = contrastInfo.infoColor;
 				contrastRatioEl.textContent = contrastInfo.ratioText;
 				const badgeEl = swatchEl.querySelector('.wcag-badge');
 				if (badgeEl) {
