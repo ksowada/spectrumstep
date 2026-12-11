@@ -2591,26 +2591,3 @@ button.icon-only { padding: 0; }
 	#image-modal .image-dialog.has-col-pop > .img-drop, #image-modal .image-dialog.has-col-pop > .img-stage { grid-column: 2; grid-row: 2; }
 }
 
-/* hit areas over the Color 1 / Color 2 swatches of the docked gradient: above it, below every other popup */
-button.dock-hit {
-	position: fixed;
-	left: 0; top: 0;
-	z-index: 1101;
-	box-sizing: border-box;
-	width: 28px; height: 28px;
-	min-width: 0; min-height: 0;
-	margin: 0; padding: 0;
-	background: transparent;
-	border: 2px solid transparent;
-	border-radius: 6px;
-	box-shadow: none;
-	cursor: pointer;
-}
-button.dock-hit[hidden] { display: none; }
-button.dock-hit:hover, button.dock-hit:focus-visible, button.dock-hit.selected {
-	background: transparent;
-	border-color: var(--btn-select-color);
-	box-shadow: inset 0 0 0 1px var(--background-body);
-	outline: none;
-	transform: none;
-}

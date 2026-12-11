@@ -367,7 +367,6 @@ function dockMeasure() {
 	root.style.setProperty('--dock-bottom', (dockOwner && layout && !vertical ? layout.offsetHeight : 0) + 'px');
 	root.style.setProperty('--dock-right', (dockOwner && layout && vertical ? layout.offsetWidth : 0) + 'px');
 	if (dockPlaceholders[0]) dockPlaceholders[0].style.height = hh + 'px';
-	if (imagePicker && imagePicker.colorPop) imagePicker.colorPop.placeHits();
 }
 function dockApply() {
 	const root = document.documentElement;
@@ -384,7 +383,9 @@ function dockApply() {
 	};
 	dockPlaceholders = [ph(header, header.getBoundingClientRect().height), ph(layout, layout.offsetHeight)];
 	root.classList.add('is-docked');
-	layout.inert = true;   // display only: no swatch popup, no knob dragging
+	// no knob dragging while docked; a click on a swatch (or on the ∞ gradient) opens its export popup as on the app page
+	const slider = document.getElementById('grd-slider');
+	if (slider) slider.inert = true;
 	if (typeof ResizeObserver === 'function') {
 		dockObserver = new ResizeObserver(() => { dockMeasure(); });
 		dockObserver.observe(header);
@@ -394,10 +395,10 @@ function dockApply() {
 }
 function dockRelease() {
 	const root = document.documentElement;
-	const layout = document.getElementById('grd-layout');
 	if (dockObserver) { dockObserver.disconnect(); dockObserver = null; }
 	root.classList.remove('is-docked', 'dock-gutter');
-	if (layout) layout.inert = false;
+	const slider = document.getElementById('grd-slider');
+	if (slider) slider.inert = false;
 	dockPlaceholders.forEach(d => d.remove());
 	dockPlaceholders = [];
 	['--dock-top', '--dock-bottom', '--dock-right'].forEach(n => root.style.setProperty(n, '0px'));
@@ -439,7 +440,6 @@ export function dockEnter(owner) {
 	const prev = dockOwner;
 	if (owner === 'options' && prev === 'image') {
 		dockOptionsOnImage = true;   // layered: the image popup (and its adopted controls) stay as they are
-		if (imagePicker && imagePicker.colorPop) imagePicker.colorPop.refresh();   // the hit areas on the gradient do nothing now
 		return;
 	}
 	dockOwner = owner;
@@ -452,7 +452,6 @@ export function dockEnter(owner) {
 export function dockLeave(owner) {
 	if (owner === 'options' && dockOptionsOnImage) {
 		dockOptionsOnImage = false;
-		if (imagePicker && imagePicker.colorPop) imagePicker.colorPop.refresh();
 		return;
 	}
 	if (dockOwner !== owner) return;   // another popup has taken over the dock

@@ -15,6 +15,7 @@ Available scripts:
 - `npm run build:watch` — like `build`, but rebuilds `dist/` on every change.
 - `npm run preview` — serve `dist/` locally.
 - `npm run deploy` — build into the website's `content/spectrumstep/` folder (emptied first).
+- `npm run deployweb` — build into `dist/`, then run `../deploy.sh` from the project root, which syncs `./SpectrumStep-app/dist` to the web server via SSH/rsync (`--delete`: the server mirrors `dist/`). Needs `sshpass` and `rsync`.
 
 ## requirements
 - Browser support: the tokens use CSS light-dark(), which needs Chrome 123, Firefox 120 or Safari 17.5 and newer.
@@ -101,4 +102,4 @@ Available scripts:
 
 ## infrastructure
 - no runtime dependencies; local dev server is Python's `http.server` (serves `docu/` as `docu/index.html`, so links stay clean without `index.html`)
-- production: Apache on ardoid.eu; `.htaccess` (copied into `dist/` by the build) handles the https trailing-slash redirect, compression and caching
+- production: Apache on ardoid.eu, uploaded with `npm run deployweb` (see Development); `.htaccess` (copied into `dist/` by the build) handles the https trailing-slash redirect, compression and caching

@@ -9,6 +9,7 @@
     "build": "vite build",
     "build:watch": "vite build --watch",
     "deploy": "vite build --outDir /home/karl/Desktop/website/ardoid.eu/content/spectrumstep --emptyOutDir",
+    "deployweb": "vite build && cd .. && bash deploy.sh",
     "preview": "vite preview"
   },
   "devDependencies": {
