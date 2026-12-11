@@ -539,9 +539,37 @@ export function calcform_cmx_setEnds(hex1, hex2, keepOverdrive = false) {
 	calcform_cmx_dyna();
 }
 
+/** title bar reset: forget every user setting (URL params, remembered state and theme, image popup settings,
+ *  image history in IndexedDB) and reload with a clean URL. Saved palettes (named presets) are kept. */
+function initResetButton() {
+	const btn = document.getElementById('app-reset-btn');
+	if (!btn) return;
+	btn.addEventListener('click', async () => {
+		if (!window.confirm('Reset SpectrumStep to its defaults?\n\nColors, options, back color, image popup settings and the image history are cleared. Saved palettes are kept.')) return;
+		btn.disabled = true;
+		try {
+			[storage.unit + '-state', 'theme', LAST_SEARCH_KEY].forEach(k => localStorage.removeItem(k));
+		} catch (e) { /* storage unavailable */ }
+		try {
+			Object.keys(sessionStorage).filter(k => k.startsWith('spectrumstep-')).forEach(k => sessionStorage.removeItem(k));
+		} catch (e) { /* storage unavailable */ }
+		// image history: open connections close themselves on versionchange; a tab elsewhere may block, so do not wait forever
+		await new Promise(resolve => {
+			try {
+				if (!window.indexedDB) { resolve(); return; }
+				const rq = indexedDB.deleteDatabase('spectrumstep-image');
+				rq.onsuccess = rq.onerror = rq.onblocked = () => resolve();
+				setTimeout(resolve, 1500);
+			} catch (e) { resolve(); }
+		});
+		window.location.replace(window.location.pathname);
+	});
+}
+
 /** initialisiere Anfangsfarben */
 function calcform_cmx_init() {
 	initThemeSwitch();
+	initResetButton();
 
 	storage.loadInit({ inputId:'load-input', btnId:'load-btn',callback: calcform_cmx_onLoad });
 	storage.saveInit({ inputId:'save-input', btnId:'save-btn',callback: calcform_cmx_onSave });
